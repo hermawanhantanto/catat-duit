@@ -75,3 +75,46 @@ export const queryTransactionsInputSchema = zod.object({
 });
 
 export type QueryTransactionsInput = zod.infer<typeof queryTransactionsInputSchema>;
+
+export const updateTransactionInputSchema = zod.object({
+  transactionId: zod
+    .uuid()
+    .describe("UUID of the existing transaction to update."),
+  type: zod
+    .enum(TransactionType)
+    .optional()
+    .describe("Updated transaction type: EXPENSE or INCOME."),
+  amount: zod
+    .number()
+    .int()
+    .positive()
+    .max(MAX_AMOUNT_IDR)
+    .optional()
+    .describe("Updated whole Indonesian Rupiah (IDR) positive integer amount."),
+  category: zod
+    .enum(TransactionCategory)
+    .optional()
+    .describe("Updated transaction category matching the transaction type."),
+  note: zod
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe("Updated short human-readable description of the transaction."),
+  occurredAt: zod
+    .iso
+    .datetime({ offset: true })
+    .optional()
+    .describe("Updated ISO-8601 timestamp with timezone offset."),
+});
+
+export type UpdateTransactionInput = zod.infer<typeof updateTransactionInputSchema>;
+
+export const deleteTransactionInputSchema = zod.object({
+  transactionId: zod
+    .uuid()
+    .describe("UUID of the existing transaction to delete."),
+});
+
+export type DeleteTransactionInput = zod.infer<typeof deleteTransactionInputSchema>;

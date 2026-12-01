@@ -33,3 +33,25 @@ export interface QueryTransactionsResult {
   totalAmount: number;
   transactions: SerializedTransaction[];
 }
+
+export type UpdateTransactionResult =
+  | {
+      success: true;
+      walletBalance: number;
+      transaction: SerializedTransaction;
+    }
+  | {
+      success: false;
+      error: string;
+    };
+
+export type DeleteTransactionResult =
+  | {
+      success: true;
+      deletedTransactionId: string;
+      walletBalance: number;
+    }
+  | {
+      success: false;
+      error: string;
+    };
