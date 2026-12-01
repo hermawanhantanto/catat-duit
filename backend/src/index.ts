@@ -1,13 +1,13 @@
 import "dotenv/config";
-import express, { Request, Response } from "express";
+import express, { type Request, type Response } from "express";
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT ?? "3000";
 
 app.use(express.json());
 
-app.get("/health", (_req: Request, res: Response) => {
-  res.json({ status: "ok" });
+app.get("/health", (request: Request, response: Response) => {
+  response.json({ status: "ok" });
 });
 
 app.listen(PORT, () => {
