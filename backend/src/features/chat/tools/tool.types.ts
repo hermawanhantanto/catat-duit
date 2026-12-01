@@ -26,3 +26,10 @@ export interface InsertTransactionsResult {
   walletBalance: number;
   transactions: SerializedTransaction[];
 }
+
+export interface QueryTransactionsResult {
+  success: true;
+  totalCount: number;
+  totalAmount: number;
+  transactions: SerializedTransaction[];
+}
