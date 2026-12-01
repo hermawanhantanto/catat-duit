@@ -15,3 +15,23 @@ export const getChatSessionsQuerySchema = zod.object({
 });
 
 export type GetChatSessionsQuery = zod.infer<typeof getChatSessionsQuerySchema>;
+
+export const sendChatMessageSchema = zod
+  .object({
+    sessionId: zod.uuid("Invalid sessionId").optional(),
+    walletId: zod.uuid("Invalid walletId").optional(),
+    content: zod
+      .string("Message content is required")
+      .trim()
+      .min(1, "Message content cannot be empty")
+      .max(2000, "Message content must be at most 2000 characters"),
+    clientDatetime: zod.iso
+      .datetime({ offset: true, error: "Invalid clientDatetime ISO-8601 format with offset" })
+      .optional(),
+  })
+  .refine((data) => Boolean(data.sessionId ?? data.walletId), {
+    error: "Either sessionId or walletId is required",
+    path: ["sessionId"],
+  });
+
+export type SendChatMessageInput = zod.infer<typeof sendChatMessageSchema>;
