@@ -1,5 +1,6 @@
 export interface ChatSessionItem {
   id: string;
+  walletId: string;
   title: string | null;
   createdAt: Date;
   updatedAt: Date;

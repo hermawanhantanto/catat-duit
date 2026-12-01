@@ -86,6 +86,7 @@ model Wallet {
   deletedAt DateTime?  @map("deleted_at") @db.Timestamptz
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chatSessions ChatSession[]
   transactions Transaction[]
 
   @@index([userId, createdAt(sort: Desc)])
@@ -95,15 +96,18 @@ model Wallet {
 model ChatSession {
   id        String    @id @default(uuid(7)) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
+  walletId  String    @map("wallet_id") @db.Uuid
   title     String?
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz
 
   user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet   Wallet        @relation(fields: [walletId], references: [id], onDelete: Cascade)
   messages ChatMessage[]
 
   @@index([userId, updatedAt(sort: Desc)])
+  @@index([userId, walletId, updatedAt(sort: Desc)])
   @@map("chat_sessions")
 }
 

@@ -4,6 +4,7 @@ const DEFAULT_SESSIONS_LIMIT = 20;
 const MAX_SESSIONS_LIMIT = 50;
 
 export const getChatSessionsQuerySchema = zod.object({
+  walletId: zod.uuid("Invalid walletId").optional(),
   cursor: zod.uuid("Invalid cursor").optional(),
   limit: zod.coerce
     .number("Limit must be a number")

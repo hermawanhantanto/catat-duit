@@ -9,6 +9,7 @@ export async function GetChatSessions(
   const rows = await prisma.chatSession.findMany({
     where: {
       userId,
+      ...(query.walletId ? { walletId: query.walletId } : {}),
       deletedAt: null,
     },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
@@ -16,6 +17,7 @@ export async function GetChatSessions(
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
     select: {
       id: true,
+      walletId: true,
       title: true,
       createdAt: true,
       updatedAt: true,
