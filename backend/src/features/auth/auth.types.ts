@@ -9,8 +9,3 @@ export interface AuthResult {
   user: AuthUser;
   token: string;
 }
-
-export interface AuthTokenPayload {
-  sub: string;
-  email: string;
-}

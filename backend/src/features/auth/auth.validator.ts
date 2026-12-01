@@ -19,3 +19,18 @@ export const registerSchema = zod.object({
 });
 
 export type RegisterInput = zod.infer<typeof registerSchema>;
+
+export const loginSchema = zod.object({
+  email: zod
+    .string("Email is required")
+    .trim()
+    .toLowerCase()
+    .max(255, "Email must be at most 255 characters")
+    .pipe(zod.email("Invalid email address")),
+  password: zod
+    .string("Password is required")
+    .min(1, "Password is required")
+    .max(72, "Password must be at most 72 characters"),
+});
+
+export type LoginInput = zod.infer<typeof loginSchema>;
