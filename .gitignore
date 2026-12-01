@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env*.local
+backend/src/generated/prisma/
+
+# Project agent skills
+.agents/
+skills-lock.json

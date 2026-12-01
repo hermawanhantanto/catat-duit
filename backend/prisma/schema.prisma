@@ -1,0 +1,122 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TransactionType {
+  EXPENSE @map("expense")
+  INCOME  @map("income")
+
+  @@map("transaction_type")
+}
+
+enum TransactionCategory {
+  FOODS_DRINKS    @map("foods_drinks")
+  GROCERIES       @map("groceries")
+  TRANSPORT       @map("transport")
+  BILLS_UTILITIES @map("bills_utilities")
+  SHOPPING        @map("shopping")
+  HEALTH          @map("health")
+  ENTERTAINMENT   @map("entertainment")
+  SUBSCRIPTIONS   @map("subscriptions")
+  OTHER_EXPENSE   @map("other_expense")
+
+  SALARY       @map("salary")
+  FREELANCE    @map("freelance")
+  BONUS_GIFT   @map("bonus_gift")
+  REFUND       @map("refund")
+  OTHER_INCOME @map("other_income")
+
+  @@map("transaction_category")
+}
+
+enum ChatRole {
+  USER      @map("user")
+  ASSISTANT @map("assistant")
+  SYSTEM    @map("system")
+
+  @@map("chat_role")
+}
+
+enum ChatInputMode {
+  TEXT  @map("text")
+  VOICE @map("voice")
+
+  @@map("chat_input_mode")
+}
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  chatSessions ChatSession[]
+  transactions Transaction[]
+
+  @@map("users")
+}
+
+model ChatSession {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  title     String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  sessionId       String        @map("session_id") @db.Uuid
+  role            ChatRole
+  inputMode       ChatInputMode @default(TEXT) @map("input_mode")
+  content         String
+  audioDurationMs Int?          @map("audio_duration_ms")
+  queryResult     Json?         @map("query_result")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz
+
+  session      ChatSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([sessionId, createdAt(sort: Desc)])
+  @@map("chat_messages")
+}
+
+model Transaction {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  userId          String              @map("user_id") @db.Uuid
+  type            TransactionType
+  amount          BigInt
+  category        TransactionCategory
+  note            String
+  occurredAt      DateTime            @map("occurred_at") @db.Timestamptz
+  sourceMessageId String?             @map("source_message_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?           @map("deleted_at") @db.Timestamptz
+
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceMessage ChatMessage? @relation(fields: [sourceMessageId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt(sort: Desc)])
+  @@index([userId, category])
+  @@index([userId, type, occurredAt(sort: Desc)])
+  @@index([sourceMessageId])
+  @@map("transactions")
+}
