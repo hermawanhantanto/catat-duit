@@ -50,6 +50,15 @@ enum ChatInputMode {
   @@map("chat_input_mode")
 }
 
+enum WalletType {
+  CASH     @map("cash")
+  BANK     @map("bank")
+  E_WALLET @map("e_wallet")
+  OTHER    @map("other")
+
+  @@map("wallet_type")
+}
+
 model User {
   id           String   @id @default(uuid(7)) @db.Uuid
   email        String   @unique
@@ -58,10 +67,29 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
+  wallets      Wallet[]
   chatSessions ChatSession[]
   transactions Transaction[]
 
   @@map("users")
+}
+
+model Wallet {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  name      String
+  type      WalletType @default(CASH)
+  balance   BigInt     @default(0)
+  isDefault Boolean    @default(false) @map("is_default")
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt DateTime?  @map("deleted_at") @db.Timestamptz
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("wallets")
 }
 
 model ChatSession {
@@ -101,6 +129,7 @@ model ChatMessage {
 model Transaction {
   id              String              @id @default(uuid(7)) @db.Uuid
   userId          String              @map("user_id") @db.Uuid
+  walletId        String              @map("wallet_id") @db.Uuid
   type            TransactionType
   amount          BigInt
   category        TransactionCategory
@@ -112,11 +141,13 @@ model Transaction {
   deletedAt       DateTime?           @map("deleted_at") @db.Timestamptz
 
   user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet        Wallet       @relation(fields: [walletId], references: [id], onDelete: Cascade)
   sourceMessage ChatMessage? @relation(fields: [sourceMessageId], references: [id], onDelete: SetNull)
 
   @@index([userId, occurredAt(sort: Desc)])
   @@index([userId, category])
   @@index([userId, type, occurredAt(sort: Desc)])
+  @@index([walletId])
   @@index([sourceMessageId])
   @@map("transactions")
 }
