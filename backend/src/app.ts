@@ -1,6 +1,6 @@
 import cors from "cors";
 import express from "express";
-import helmet from "helmet";
+import * as helmetModule from "helmet";
 import { authRouter } from "./features/auth/auth.route.js";
 import { chatRouter } from "./features/chat/chat.route.js";
 import { healthRouter } from "./features/health/health.route.js";
@@ -22,7 +22,7 @@ app.set("trust proxy", 1);
 app.set("json replacer", (key: string, value: unknown): unknown =>
   typeof value === "bigint" ? Number(value) : value,
 );
-app.use(helmet());
+app.use(helmetModule.default());
 app.use(cors());
 app.use(RequestLoggerMiddleware);
 app.use(globalRateLimiter);
