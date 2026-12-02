@@ -1,6 +1,19 @@
 import cors from "cors";
 import express from "express";
-import * as helmetModule from "helmet";
+import {
+  contentSecurityPolicy,
+  crossOriginOpenerPolicy,
+  crossOriginResourcePolicy,
+  originAgentCluster,
+  referrerPolicy,
+  strictTransportSecurity,
+  xContentTypeOptions,
+  xDnsPrefetchControl,
+  xDownloadOptions,
+  xFrameOptions,
+  xPermittedCrossDomainPolicies,
+  xPoweredBy,
+} from "helmet";
 import { authRouter } from "./features/auth/auth.route.js";
 import { chatRouter } from "./features/chat/chat.route.js";
 import { healthRouter } from "./features/health/health.route.js";
@@ -22,7 +35,19 @@ app.set("trust proxy", 1);
 app.set("json replacer", (key: string, value: unknown): unknown =>
   typeof value === "bigint" ? Number(value) : value,
 );
-app.use(helmetModule.default());
+// WHY: Use Helmet named exports to avoid TS default-export interop mismatch in Vercel's ESM builder
+app.use(contentSecurityPolicy());
+app.use(crossOriginOpenerPolicy());
+app.use(crossOriginResourcePolicy());
+app.use(originAgentCluster());
+app.use(referrerPolicy());
+app.use(strictTransportSecurity());
+app.use(xContentTypeOptions());
+app.use(xDnsPrefetchControl());
+app.use(xDownloadOptions());
+app.use(xFrameOptions());
+app.use(xPermittedCrossDomainPolicies());
+app.use(xPoweredBy());
 app.use(cors());
 app.use(RequestLoggerMiddleware);
 app.use(globalRateLimiter);
