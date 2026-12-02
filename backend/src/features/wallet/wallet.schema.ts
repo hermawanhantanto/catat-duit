@@ -25,4 +25,9 @@ export const getWalletsByUserIdParamsSchema = zod.object({
   userId: zod.uuid("Invalid userId"),
 });
 
+export const walletIdParamsSchema = zod.object({
+  id: zod.uuid("Invalid wallet ID"),
+});
+
 export type GetWalletsByUserIdParams = zod.infer<typeof getWalletsByUserIdParamsSchema>;
+export type WalletIdParams = zod.infer<typeof walletIdParamsSchema>;

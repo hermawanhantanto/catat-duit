@@ -2,8 +2,12 @@ import { type Request, type Response } from "express";
 import { AppError } from "../../utils/app-error.js";
 import { SendError, SendSuccess } from "../../utils/response.js";
 import { ValidateSchema } from "../../utils/validate.js";
-import { CreateWallet, GetWalletsByUserId } from "./wallet.service.js";
-import { createWalletSchema, getWalletsByUserIdParamsSchema } from "./wallet.schema.js";
+import {
+  createWalletSchema,
+  getWalletsByUserIdParamsSchema,
+  walletIdParamsSchema,
+} from "./wallet.schema.js";
+import { CreateWallet, DeleteWalletById, GetWalletsByUserId } from "./wallet.service.js";
 
 export async function GetWalletsByUserIdHandler(
   request: Request,
@@ -44,4 +48,21 @@ export async function CreateWalletHandler(request: Request, response: Response):
   const wallet = await CreateWallet(request.userId, validationResult.data);
 
   SendSuccess(response, 201, "Wallet created successfully", wallet);
+}
+
+export async function DeleteWalletHandler(request: Request, response: Response): Promise<void> {
+  if (!request.userId) {
+    throw new AppError("Unauthorized", 401, "UNAUTHORIZED");
+  }
+
+  const paramsValidation = ValidateSchema(walletIdParamsSchema, request.params);
+
+  if (!paramsValidation.success) {
+    SendError(response, 400, "Validation failed", paramsValidation.errors);
+    return;
+  }
+
+  const result = await DeleteWalletById(request.userId, paramsValidation.data.id);
+
+  SendSuccess(response, 200, "Wallet deleted successfully", result);
 }

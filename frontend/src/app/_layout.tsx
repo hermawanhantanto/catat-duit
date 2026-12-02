@@ -106,6 +106,8 @@ export default function RootLayout() {
             <Stack.Screen name="wallets" />
             <Stack.Screen name="create-wallet" />
             <Stack.Screen name="sessions" />
+            <Stack.Screen name="transactions" />
+            <Stack.Screen name="add-transaction" />
           </Stack.Protected>
 
           <Stack.Protected guard={!isAuthenticated} redirectTo="/">

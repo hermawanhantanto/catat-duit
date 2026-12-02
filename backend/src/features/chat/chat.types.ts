@@ -91,6 +91,10 @@ export interface SendChatMessageResult {
   walletBalance: number;
 }
 
+export interface DeleteChatSessionResult {
+  deletedSessionId: string;
+}
+
 export interface FinanceAgentParams {
   userId: string;
   walletId: string;

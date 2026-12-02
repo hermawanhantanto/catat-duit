@@ -2,6 +2,8 @@ import * as zod from "zod";
 import { TransactionCategory, TransactionType } from "../../generated/prisma/client.js";
 
 export const MAX_TRANSACTION_AMOUNT_IDR = 100_000_000_000;
+const DEFAULT_LIST_LIMIT = 30;
+const MAX_LIST_LIMIT = 100;
 
 export const transactionTypeSchema = zod.enum(TransactionType);
 export const transactionCategorySchema = zod.enum(TransactionCategory);
@@ -17,8 +19,34 @@ export const transactionIdParamsSchema = zod.object({
   id: zod.uuid("Invalid transaction ID"),
 });
 
+export const listTransactionsQuerySchema = zod.object({
+  walletId: zod.uuid("Invalid walletId").optional(),
+  type: transactionTypeSchema.optional(),
+  category: transactionCategorySchema.optional(),
+  search: zod.string().trim().min(1).max(100).optional(),
+  dateFrom: transactionOccurredAtSchema.optional(),
+  dateTo: transactionOccurredAtSchema.optional(),
+  cursor: zod.uuid("Invalid cursor").optional(),
+  limit: zod.coerce
+    .number("Limit must be a number")
+    .int("Limit must be an integer")
+    .min(1, "Limit must be at least 1")
+    .max(MAX_LIST_LIMIT, `Limit must be at most ${String(MAX_LIST_LIMIT)}`)
+    .default(DEFAULT_LIST_LIMIT),
+});
+
+export const createTransactionBodySchema = zod.object({
+  walletId: zod.uuid("Invalid walletId"),
+  type: transactionTypeSchema,
+  amount: transactionAmountSchema,
+  category: transactionCategorySchema,
+  note: transactionNoteSchema,
+  occurredAt: transactionOccurredAtSchema.optional(),
+});
+
 export const patchTransactionBodySchema = zod
   .object({
+    walletId: zod.uuid("Invalid walletId").optional(),
     type: transactionTypeSchema.optional(),
     amount: transactionAmountSchema.optional(),
     category: transactionCategorySchema.optional(),
@@ -27,6 +55,7 @@ export const patchTransactionBodySchema = zod
   })
   .refine(
     (body) =>
+      body.walletId !== undefined ||
       body.type !== undefined ||
       body.amount !== undefined ||
       body.category !== undefined ||
@@ -38,4 +67,6 @@ export const patchTransactionBodySchema = zod
   );
 
 export type TransactionIdParams = zod.infer<typeof transactionIdParamsSchema>;
+export type ListTransactionsQuery = zod.infer<typeof listTransactionsQuerySchema>;
+export type CreateTransactionBody = zod.infer<typeof createTransactionBodySchema>;
 export type PatchTransactionBody = zod.infer<typeof patchTransactionBodySchema>;

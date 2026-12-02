@@ -3,14 +3,56 @@ import { AppError } from "../../utils/app-error.js";
 import { SendError, SendSuccess } from "../../utils/response.js";
 import { ValidateSchema } from "../../utils/validate.js";
 import {
-  DeleteTransactionById,
-  RestoreTransactionById,
-  UpdateTransactionById,
-} from "./transaction.service.js";
-import {
+  createTransactionBodySchema,
+  listTransactionsQuerySchema,
   patchTransactionBodySchema,
   transactionIdParamsSchema,
 } from "./transaction.schema.js";
+import {
+  CreateTransaction,
+  DeleteTransactionById,
+  GetTransactions,
+  RestoreTransactionById,
+  UpdateTransactionById,
+} from "./transaction.service.js";
+
+export async function GetTransactionsHandler(
+  request: Request,
+  response: Response,
+): Promise<void> {
+  if (!request.userId) {
+    throw new AppError("Unauthorized", 401, "UNAUTHORIZED");
+  }
+
+  const queryValidation = ValidateSchema(listTransactionsQuerySchema, request.query);
+  if (!queryValidation.success) {
+    SendError(response, 400, "Validation failed", queryValidation.errors);
+    return;
+  }
+
+  const result = await GetTransactions(request.userId, queryValidation.data);
+
+  SendSuccess(response, 200, "Transactions retrieved successfully", result);
+}
+
+export async function CreateTransactionHandler(
+  request: Request,
+  response: Response,
+): Promise<void> {
+  if (!request.userId) {
+    throw new AppError("Unauthorized", 401, "UNAUTHORIZED");
+  }
+
+  const bodyValidation = ValidateSchema(createTransactionBodySchema, request.body);
+  if (!bodyValidation.success) {
+    SendError(response, 400, "Validation failed", bodyValidation.errors);
+    return;
+  }
+
+  const result = await CreateTransaction(request.userId, bodyValidation.data);
+
+  SendSuccess(response, 201, "Transaction created successfully", result);
+}
 
 export async function UpdateTransactionHandler(
   request: Request,

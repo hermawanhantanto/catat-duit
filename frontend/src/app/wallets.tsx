@@ -5,10 +5,14 @@ import {
   EyeIcon,
   EyeSlashIcon,
   PlusIcon,
+  ReceiptIcon,
+  TrashIcon,
   WalletIcon,
+  XIcon,
 } from "phosphor-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -16,19 +20,30 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, {
+  Easing,
+  FadeIn,
+  SlideInDown,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiRequestError } from "@/api/client";
-import { type WalletType } from "@/api/wallet.api";
-import { PrimaryButton } from "@/components/ui/Button";
+import { DeleteWalletRequest, type WalletItem, type WalletType } from "@/api/wallet.api";
+import { PrimaryButton, SecondaryButton } from "@/components/ui/Button";
 import { IconButton44, ScreenHeader } from "@/components/ui/ScreenHeader";
 import { ToastBanner } from "@/components/ui/ToastBanner";
 import { WalletTypeIcon } from "@/components/ui/WalletTypeIcon";
 import { useAppTheme } from "@/hooks/use-theme";
 import { useAuthStore } from "@/store/auth.store";
 import { useFinanceStore } from "@/store/finance.store";
-import { Radius, Space, Typography } from "@/theme/tokens";
+import { Motion, Radius, Space, Typography } from "@/theme/tokens";
 import { FormatIdr, GetWalletTypeLabel } from "@/utils/format";
-import { TriggerLightImpact, TriggerMediumImpact } from "@/utils/haptics";
+import {
+  TriggerLightImpact,
+  TriggerMediumImpact,
+  TriggerSuccessNotification,
+  TriggerWarningNotification,
+} from "@/utils/haptics";
 
 type WalletFilterKey = "ALL" | WalletType;
 
@@ -41,10 +56,12 @@ const WALLET_FILTERS: readonly { readonly key: WalletFilterKey; readonly label: 
 ];
 
 const TOAST_DURATION_MS = 3000;
+const SHEET_EASING = Easing.bezier(0.16, 1, 0.3, 1);
 
 export default function ListWalletScreen() {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const isReducedMotion = useReducedMotion();
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const SignOut = useAuthStore((state) => state.SignOut);
@@ -55,10 +72,13 @@ export default function ListWalletScreen() {
   const isBalanceMasked = useFinanceStore((state) => state.isBalanceMasked);
   const RefreshWallets = useFinanceStore((state) => state.RefreshWallets);
   const SelectActiveWallet = useFinanceStore((state) => state.SelectActiveWallet);
+  const RemoveWallet = useFinanceStore((state) => state.RemoveWallet);
   const ToggleBalanceMask = useFinanceStore((state) => state.ToggleBalanceMask);
 
   const [selectedFilter, setSelectedFilter] = useState<WalletFilterKey>("ALL");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [walletPendingDelete, setWalletPendingDelete] = useState<WalletItem | null>(null);
+  const [isDeletingWallet, setIsDeletingWallet] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -135,6 +155,49 @@ export default function ListWalletScreen() {
   function HandleSelectFilter(filterKey: WalletFilterKey): void {
     void TriggerLightImpact();
     setSelectedFilter(filterKey);
+  }
+
+  function HandlePromptDeleteWallet(wallet: WalletItem): void {
+    void TriggerLightImpact();
+    setWalletPendingDelete(wallet);
+  }
+
+  function HandleCloseDeleteSheet(): void {
+    if (isDeletingWallet) {
+      return;
+    }
+
+    setWalletPendingDelete(null);
+  }
+
+  async function HandleConfirmDeleteWallet(): Promise<void> {
+    if (!walletPendingDelete || !token || isDeletingWallet) {
+      return;
+    }
+
+    const targetWallet = walletPendingDelete;
+    setIsDeletingWallet(true);
+
+    try {
+      const result = await DeleteWalletRequest(targetWallet.id, token);
+      RemoveWallet(result.deletedWalletId, result.promotedDefaultWalletId);
+      setWalletPendingDelete(null);
+      void TriggerSuccessNotification();
+      ShowToast(`Deleted "${targetWallet.name}".`);
+    } catch (error: unknown) {
+      if (error instanceof ApiRequestError && error.statusCode === 401) {
+        setWalletPendingDelete(null);
+        await SignOut();
+        return;
+      }
+
+      void TriggerWarningNotification();
+      const message =
+        error instanceof Error ? error.message : "Unable to delete wallet.";
+      ShowToast(message);
+    } finally {
+      setIsDeletingWallet(false);
+    }
   }
 
   const totalBalance = wallets.reduce((accumulator, wallet) => accumulator + wallet.balance, 0);
@@ -226,6 +289,45 @@ export default function ListWalletScreen() {
             </Text>
           </View>
 
+          <Pressable
+            onPress={() => {
+              void TriggerLightImpact();
+              router.push("/transactions");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="View all transactions"
+            style={({ pressed }) => [
+              styles.ledgerShortcutCard,
+              {
+                backgroundColor: pressed ? colors.surfaceHover : colors.surface,
+                borderColor: colors.borderSubtle,
+              },
+            ]}
+          >
+            <View style={styles.walletLeft}>
+              <View
+                style={[
+                  styles.ledgerShortcutBadge,
+                  { backgroundColor: colors.surfaceInset },
+                ]}
+              >
+                <ReceiptIcon size={18} color={colors.inkPrimary} weight="regular" />
+              </View>
+              <View style={styles.walletInfo}>
+                <Text style={[Typography.bodySmMedium, { color: colors.inkPrimary }]}>
+                  All transactions
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[Typography.caption, { color: colors.inkMuted }]}
+                >
+                  Filter by wallet, date range, and category
+                </Text>
+              </View>
+            </View>
+            <CaretRightIcon size={16} color={colors.inkMuted} weight="regular" />
+          </Pressable>
+
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -298,81 +400,110 @@ export default function ListWalletScreen() {
                 const chatWord = chatCount === 1 ? "chat" : "chats";
 
                 return (
-                  <Pressable
+                  <View
                     key={wallet.id}
-                    onPress={() => HandleSelectWallet(wallet.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${wallet.name}, ${FormatIdr(wallet.balance, isBalanceMasked)}`}
-                    style={({ pressed }) => [
+                    style={[
                       styles.walletCard,
                       {
-                        backgroundColor: pressed ? colors.surfaceInset : colors.surface,
+                        backgroundColor: colors.surface,
                         borderColor: isActive ? colors.accent : colors.borderSubtle,
                         borderWidth: isActive ? 1.5 : 1,
                       },
                     ]}
                   >
-                    <View style={styles.walletLeft}>
-                      <View
-                        style={[
-                          styles.walletIconBadge,
-                          {
-                            backgroundColor: isActive
-                              ? colors.accentSoft
-                              : colors.surfaceInset,
-                          },
-                        ]}
-                      >
-                        <WalletTypeIcon
-                          type={wallet.type}
-                          size={19}
-                          color={isActive ? colors.accent : colors.inkPrimary}
-                        />
-                      </View>
+                    <Pressable
+                      onPress={() => HandleSelectWallet(wallet.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${wallet.name}, ${FormatIdr(wallet.balance, isBalanceMasked)}`}
+                      style={({ pressed }) => [
+                        styles.walletCardMainPress,
+                        {
+                          opacity: pressed ? 0.72 : 1,
+                        },
+                      ]}
+                    >
+                      <View style={styles.walletLeft}>
+                        <View
+                          style={[
+                            styles.walletIconBadge,
+                            {
+                              backgroundColor: isActive
+                                ? colors.accentSoft
+                                : colors.surfaceInset,
+                            },
+                          ]}
+                        >
+                          <WalletTypeIcon
+                            type={wallet.type}
+                            size={19}
+                            color={isActive ? colors.accent : colors.inkPrimary}
+                          />
+                        </View>
 
-                      <View style={styles.walletInfo}>
-                        <View style={styles.walletNameRow}>
-                          <Text
-                            numberOfLines={1}
-                            style={[
-                              Typography.bodyMdStrong,
-                              styles.walletNameText,
-                              { color: colors.inkPrimary },
-                            ]}
-                          >
-                            {wallet.name}
-                          </Text>
-                          {wallet.isDefault ? (
-                            <View
+                        <View style={styles.walletInfo}>
+                          <View style={styles.walletNameRow}>
+                            <Text
+                              numberOfLines={1}
                               style={[
-                                styles.defaultChip,
-                                { backgroundColor: colors.accentSoft },
+                                Typography.bodyMdStrong,
+                                styles.walletNameText,
+                                { color: colors.inkPrimary },
                               ]}
                             >
-                              <Text
+                              {wallet.name}
+                            </Text>
+                            {wallet.isDefault ? (
+                              <View
                                 style={[
-                                  Typography.badgeMicro,
-                                  { color: colors.accent },
+                                  styles.defaultChip,
+                                  { backgroundColor: colors.accentSoft },
                                 ]}
                               >
-                                Default
-                              </Text>
-                            </View>
-                          ) : null}
+                                <Text
+                                  style={[
+                                    Typography.badgeMicro,
+                                    { color: colors.accent },
+                                  ]}
+                                >
+                                  Default
+                                </Text>
+                              </View>
+                            ) : null}
+                          </View>
+                          <Text style={[Typography.caption, { color: colors.inkMuted }]}>
+                            {GetWalletTypeLabel(wallet.type)} · {chatCount} {chatWord}
+                          </Text>
                         </View>
-                        <Text style={[Typography.caption, { color: colors.inkMuted }]}>
-                          {GetWalletTypeLabel(wallet.type)} · {chatCount} {chatWord}
+                      </View>
+
+                      <View style={styles.walletRight}>
+                        <Text style={[Typography.amountRow, { color: colors.inkPrimary }]}>
+                          {FormatIdr(wallet.balance, isBalanceMasked)}
                         </Text>
                       </View>
-                    </View>
+                    </Pressable>
 
-                    <View style={styles.walletRight}>
-                      <Text style={[Typography.amountRow, { color: colors.inkPrimary }]}>
-                        {FormatIdr(wallet.balance, isBalanceMasked)}
-                      </Text>
-                      <CaretRightIcon size={15} color={colors.inkMuted} weight="regular" />
-                    </View>
-                  </Pressable>
+                    <Pressable
+                      onPress={() => HandlePromptDeleteWallet(wallet)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete wallet ${wallet.name}`}
+                      style={({ pressed }) => [
+                        styles.walletDeleteButton,
+                        {
+                          backgroundColor: pressed ? colors.dangerSoft : "transparent",
+                        },
+                      ]}
+                    >
+                      {({ pressed }) => (
+                        <TrashIcon
+                          size={16}
+                          color={pressed ? colors.danger : colors.inkMuted}
+                          weight="regular"
+                        />
+                      )}
+                    </Pressable>
+                  </View>
                 );
               })}
             </View>
@@ -398,6 +529,130 @@ export default function ListWalletScreen() {
           />
         </View>
       </View>
+
+      <Modal
+        visible={walletPendingDelete !== null}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        onRequestClose={HandleCloseDeleteSheet}
+      >
+        {walletPendingDelete ? (
+          <View style={styles.modalRoot}>
+            <Animated.View
+              entering={isReducedMotion ? undefined : FadeIn.duration(Motion.fastMs)}
+              style={[StyleSheet.absoluteFill, styles.modalBackdrop]}
+            >
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                onPress={HandleCloseDeleteSheet}
+                accessibilityLabel="Close delete wallet dialog"
+              />
+            </Animated.View>
+
+            <Animated.View
+              entering={
+                isReducedMotion
+                  ? undefined
+                  : SlideInDown.duration(Motion.baseMs).easing(SHEET_EASING)
+              }
+              style={[
+                styles.sheetSurface,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderSubtle,
+                  paddingBottom: Math.max(insets.bottom, Space.md) + Space.sm,
+                },
+              ]}
+            >
+              <View
+                style={[styles.grabberHandle, { backgroundColor: colors.borderStrong }]}
+              />
+
+              <View style={styles.sheetHeader}>
+                <Text style={[Typography.sectionHeading, { color: colors.inkPrimary }]}>
+                  Delete wallet
+                </Text>
+                <IconButton44
+                  icon={<XIcon size={18} color={colors.inkSecondary} weight="regular" />}
+                  onPress={HandleCloseDeleteSheet}
+                  accessibilityLabel="Cancel deleting wallet"
+                />
+              </View>
+
+              <View
+                style={[
+                  styles.sheetWalletPreview,
+                  {
+                    backgroundColor: colors.surfaceInset,
+                    borderColor: colors.borderSubtle,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.walletIconBadge,
+                    { backgroundColor: colors.surface },
+                  ]}
+                >
+                  <WalletTypeIcon
+                    type={walletPendingDelete.type}
+                    size={19}
+                    color={colors.inkPrimary}
+                  />
+                </View>
+                <View style={styles.walletInfo}>
+                  <Text
+                    numberOfLines={1}
+                    style={[Typography.bodyMdStrong, { color: colors.inkPrimary }]}
+                  >
+                    {walletPendingDelete.name}
+                  </Text>
+                  <Text style={[Typography.caption, { color: colors.inkMuted }]}>
+                    {GetWalletTypeLabel(walletPendingDelete.type)} ·{" "}
+                    {FormatIdr(walletPendingDelete.balance, isBalanceMasked)}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={[Typography.bodySm, { color: colors.inkSecondary }]}>
+                Deleting this wallet removes it from your active balance, chat sessions,
+                and transaction filters.
+              </Text>
+
+              <View style={styles.sheetActionsRow}>
+                <SecondaryButton
+                  label="Cancel"
+                  onPress={HandleCloseDeleteSheet}
+                  disabled={isDeletingWallet}
+                  style={styles.sheetActionSlot}
+                />
+                <Pressable
+                  onPress={() => {
+                    void HandleConfirmDeleteWallet();
+                  }}
+                  disabled={isDeletingWallet}
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm delete wallet"
+                  accessibilityState={{ disabled: isDeletingWallet, busy: isDeletingWallet }}
+                  style={({ pressed }) => [
+                    styles.destructiveButton,
+                    styles.sheetActionSlot,
+                    {
+                      backgroundColor: colors.danger,
+                      opacity: isDeletingWallet ? 0.62 : pressed ? 0.88 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[Typography.bodySmMedium, { color: colors.onPrimary }]}>
+                    {isDeletingWallet ? "Deleting..." : "Delete wallet"}
+                  </Text>
+                </Pressable>
+              </View>
+            </Animated.View>
+          </View>
+        ) : null}
+      </Modal>
 
       <ToastBanner
         message={toastMessage}
@@ -461,11 +716,44 @@ const styles = StyleSheet.create({
   walletCard: {
     borderRadius: Radius.card,
     paddingVertical: 15,
+    paddingLeft: 14,
+    paddingRight: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Space.xs,
+  },
+  walletCardMainPress: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Space.sm,
+    minWidth: 0,
+  },
+  walletDeleteButton: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.control,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ledgerShortcutCard: {
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    paddingVertical: 12,
     paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: Space.sm,
+  },
+  ledgerShortcutBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.control,
+    alignItems: "center",
+    justifyContent: "center",
   },
   walletLeft: {
     flex: 1,
@@ -532,5 +820,63 @@ const styles = StyleSheet.create({
   bottomBarInner: {
     width: "100%",
     maxWidth: 520,
+  },
+  modalRoot: {
+    flex: 1,
+    justifyContent: "flex-end",
+    alignItems: "center",
+  },
+  modalBackdrop: {
+    backgroundColor: "rgba(12, 12, 14, 0.44)",
+  },
+  sheetSurface: {
+    width: "100%",
+    maxWidth: 520,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    paddingTop: Space.xs,
+    paddingHorizontal: Space.lg,
+    gap: Space.md,
+  },
+  grabberHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: Radius.pill,
+    alignSelf: "center",
+    marginBottom: Space.xxs,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  sheetWalletPreview: {
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.sm,
+  },
+  sheetActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.sm,
+    marginTop: Space.xxs,
+  },
+  sheetActionSlot: {
+    flex: 1,
+  },
+  destructiveButton: {
+    height: 46,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Space.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

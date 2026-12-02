@@ -1,7 +1,12 @@
+import Constants from "expo-constants";
+import { Platform } from "react-native";
 import * as zod from "zod";
 
-const DEFAULT_API_BASE_URL = "http://localhost:3000";
+const DEFAULT_API_PORT = "3000";
+const DEFAULT_API_BASE_URL = `http://localhost:${DEFAULT_API_PORT}`;
 const REQUEST_TIMEOUT_MS = 12000;
+const LOCAL_OR_LAN_URL_PATTERN =
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?(\/|$)/i;
 
 const apiEnvelopeSchema = zod.object({
   message: zod.string(),
@@ -42,8 +47,38 @@ export class ApiRequestError extends Error {
   }
 }
 
+function ResolveDevApiBaseUrl(): string | null {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined" && window.location.hostname) {
+      return `http://${window.location.hostname}:${DEFAULT_API_PORT}`;
+    }
+    return DEFAULT_API_BASE_URL;
+  }
+
+  const hostUri = Constants.expoConfig?.hostUri?.trim();
+  if (!hostUri) {
+    return null;
+  }
+
+  const hostName = hostUri.split(":")[0]?.trim();
+  if (!hostName) {
+    return null;
+  }
+
+  return `http://${hostName}:${DEFAULT_API_PORT}`;
+}
+
 export function GetApiBaseUrl(): string {
   const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+
+  // WHY: In dev mode, prefer Metro's active LAN host over a stale private IP in .env when switching Wi-Fi networks
+  if (__DEV__ && (!configuredUrl || LOCAL_OR_LAN_URL_PATTERN.test(configuredUrl))) {
+    const devUrl = ResolveDevApiBaseUrl();
+    if (devUrl) {
+      return devUrl.replace(/\/+$/, "");
+    }
+  }
+
   const baseUrl = configuredUrl && configuredUrl.length > 0 ? configuredUrl : DEFAULT_API_BASE_URL;
   return baseUrl.replace(/\/+$/, "");
 }

@@ -58,6 +58,10 @@ const streamErrorEventSchema = zod.object({
   message: zod.string(),
 });
 
+const deleteChatSessionResultSchema = zod.object({
+  deletedSessionId: zod.string().min(1),
+});
+
 const errorEnvelopeSchema = zod.object({
   message: zod.string(),
 });
@@ -67,6 +71,7 @@ export type ListChatSessionsResult = zod.infer<typeof listChatSessionsResultSche
 export type ChatMessageItem = zod.infer<typeof chatMessageItemSchema>;
 export type ListChatMessagesResult = zod.infer<typeof listChatMessagesResultSchema>;
 export type SendChatMessageResult = zod.infer<typeof sendChatMessageResultSchema>;
+export type DeleteChatSessionResult = zod.infer<typeof deleteChatSessionResultSchema>;
 
 export interface FetchChatSessionsParams {
   readonly token: string;
@@ -97,6 +102,30 @@ export async function FetchChatSessions(
     method: "GET",
     token: params.token,
     dataSchema: listChatSessionsResultSchema,
+  });
+}
+
+export async function DeleteChatSessionRequest(
+  sessionId: string,
+  token: string,
+): Promise<DeleteChatSessionResult> {
+  return SendJsonRequest({
+    path: `/api/chat/sessions/${encodeURIComponent(sessionId)}`,
+    method: "DELETE",
+    token,
+    dataSchema: deleteChatSessionResultSchema,
+  });
+}
+
+export async function RestoreChatSessionRequest(
+  sessionId: string,
+  token: string,
+): Promise<ChatSessionItem> {
+  return SendJsonRequest({
+    path: `/api/chat/sessions/${encodeURIComponent(sessionId)}/restore`,
+    method: "POST",
+    token,
+    dataSchema: chatSessionItemSchema,
   });
 }
 

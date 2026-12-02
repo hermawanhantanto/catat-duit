@@ -263,6 +263,7 @@ export default function HomeChatScreen() {
   const UpdateWalletBalance = useFinanceStore((state) => state.UpdateWalletBalance);
   const UpsertSession = useFinanceStore((state) => state.UpsertSession);
   const StartNewChatSession = useFinanceStore((state) => state.StartNewChatSession);
+  const BumpLedgerRevision = useFinanceStore((state) => state.BumpLedgerRevision);
 
   const activeWallet = useMemo(
     () => wallets.find((wallet) => wallet.id === activeWalletId) ?? wallets[0] ?? null,
@@ -612,6 +613,12 @@ export default function HomeChatScreen() {
       shouldStickToBottomRef.current = true;
       UpdateWalletBalance(result.session.walletId, result.walletBalance);
       UpsertSession(result.session);
+      if (
+        result.assistantMessage.queryResult?.transactions?.length ||
+        result.assistantMessage.queryResult?.deletedTransactionIds?.length
+      ) {
+        BumpLedgerRevision();
+      }
       void TriggerSuccessNotification();
 
       requestAnimationFrame(() => {

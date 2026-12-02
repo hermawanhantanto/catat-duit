@@ -10,6 +10,8 @@ import {
   type SendChatMessageInput,
 } from "./chat.schema.js";
 import {
+  type ChatSessionItem,
+  type DeleteChatSessionResult,
   type FinanceAgentOutput,
   type ListChatMessagesResult,
   type ListChatSessionsResult,
@@ -30,6 +32,7 @@ export async function GetChatSessions(
       userId,
       ...(query.walletId ? { walletId: query.walletId } : {}),
       deletedAt: null,
+      wallet: { deletedAt: null },
     },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take: query.limit + 1,
@@ -384,4 +387,62 @@ export async function StreamChatMessage(
   }
 
   return FinalizeChatTurn(prepared, agentOutput, generatedTitle);
+}
+
+export async function DeleteChatSessionById(
+  userId: string,
+  sessionId: string,
+): Promise<DeleteChatSessionResult> {
+  const updateResult = await prisma.chatSession.updateMany({
+    where: {
+      id: sessionId,
+      userId,
+      deletedAt: null,
+    },
+    data: {
+      deletedAt: new Date(),
+    },
+  });
+
+  if (updateResult.count === 0) {
+    throw new AppError("Chat session not found", 404, "CHAT_SESSION_NOT_FOUND");
+  }
+
+  return {
+    deletedSessionId: sessionId,
+  };
+}
+
+export async function RestoreChatSessionById(
+  userId: string,
+  sessionId: string,
+): Promise<ChatSessionItem> {
+  const existing = await prisma.chatSession.findFirst({
+    where: {
+      id: sessionId,
+      userId,
+      deletedAt: { not: null },
+      wallet: { deletedAt: null },
+    },
+    select: {
+      id: true,
+      walletId: true,
+      title: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  if (!existing) {
+    throw new AppError("Deleted chat session not found", 404, "CHAT_SESSION_NOT_FOUND");
+  }
+
+  await prisma.chatSession.update({
+    where: { id: existing.id },
+    data: {
+      deletedAt: null,
+    },
+  });
+
+  return existing;
 }

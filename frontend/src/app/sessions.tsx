@@ -5,6 +5,7 @@ import {
   MagnifyingGlassIcon,
   NotePencilIcon,
   SignOutIcon,
+  TrashIcon,
   XIcon,
 } from "phosphor-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,7 +21,9 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  DeleteChatSessionRequest,
   FetchChatSessions,
+  RestoreChatSessionRequest,
   type ChatSessionItem,
 } from "@/api/chat.api";
 import { ApiRequestError } from "@/api/client";
@@ -37,7 +40,12 @@ import {
   GetUserInitials,
   type TimelineGroupLabel,
 } from "@/utils/format";
-import { TriggerLightImpact, TriggerMediumImpact } from "@/utils/haptics";
+import {
+  TriggerLightImpact,
+  TriggerMediumImpact,
+  TriggerSuccessNotification,
+  TriggerWarningNotification,
+} from "@/utils/haptics";
 
 const TIMELINE_ORDER: readonly TimelineGroupLabel[] = [
   "Today",
@@ -47,6 +55,13 @@ const TIMELINE_ORDER: readonly TimelineGroupLabel[] = [
 ];
 
 const TOAST_DURATION_MS = 3000;
+const TOAST_UNDO_DURATION_MS = 5500;
+
+interface ToastState {
+  readonly message: string;
+  readonly actionLabel?: string;
+  readonly onActionPress?: () => void;
+}
 
 export default function ChatSessionListScreen() {
   const { colors } = useAppTheme();
@@ -62,6 +77,7 @@ export default function ChatSessionListScreen() {
   const SetSessionsResult = useFinanceStore((state) => state.SetSessionsResult);
   const SelectActiveSession = useFinanceStore((state) => state.SelectActiveSession);
   const StartNewChatSession = useFinanceStore((state) => state.StartNewChatSession);
+  const RemoveSession = useFinanceStore((state) => state.RemoveSession);
 
   const [selectedWalletFilter, setSelectedWalletFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -78,7 +94,8 @@ export default function ChatSessionListScreen() {
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<ToastState | null>(null);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -90,16 +107,40 @@ export default function ChatSessionListScreen() {
     };
   }, []);
 
-  const ShowToast = useCallback((message: string): void => {
+  const DismissToast = useCallback((): void => {
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
     }
-
-    setToastMessage(message);
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null);
-    }, TOAST_DURATION_MS);
+    setToastState(null);
   }, []);
+
+  const ShowToast = useCallback(
+    (
+      message: string,
+      options?: {
+        readonly actionLabel?: string;
+        readonly onActionPress?: () => void;
+        readonly durationMs?: number;
+      },
+    ): void => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+
+      setToastState({
+        message,
+        actionLabel: options?.actionLabel,
+        onActionPress: options?.onActionPress,
+      });
+
+      toastTimerRef.current = setTimeout(() => {
+        setToastState(null);
+        toastTimerRef.current = null;
+      }, options?.durationMs ?? TOAST_DURATION_MS);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!token) {
@@ -262,6 +303,79 @@ export default function ChatSessionListScreen() {
   function HandleSelectWalletFilter(walletFilterKey: string): void {
     void TriggerLightImpact();
     setSelectedWalletFilter(walletFilterKey);
+  }
+
+  async function HandleRestoreSession(sessionId: string): Promise<void> {
+    if (!token) {
+      return;
+    }
+
+    DismissToast();
+
+    try {
+      const restored = await RestoreChatSessionRequest(sessionId, token);
+      setSessionsViewState((previous) => {
+        const withoutDuplicate = previous.items.filter((item) => item.id !== restored.id);
+        const matchesCurrentFilter =
+          selectedWalletFilter === "ALL" || restored.walletId === selectedWalletFilter;
+        const nextItems = matchesCurrentFilter
+          ? [restored, ...withoutDuplicate].sort((first, second) =>
+              second.updatedAt.localeCompare(first.updatedAt),
+            )
+          : withoutDuplicate;
+        return {
+          ...previous,
+          items: nextItems,
+        };
+      });
+      void TriggerSuccessNotification();
+      ShowToast("Session restored.");
+      void HandleManualFetch({});
+    } catch (error: unknown) {
+      void TriggerWarningNotification();
+      if (error instanceof ApiRequestError && error.statusCode === 401) {
+        await SignOut();
+        return;
+      }
+
+      ShowToast(error instanceof Error ? error.message : "Unable to restore session.");
+    }
+  }
+
+  async function HandleDeleteSession(session: ChatSessionItem): Promise<void> {
+    if (!token || deletingSessionId !== null) {
+      return;
+    }
+
+    void TriggerLightImpact();
+    setDeletingSessionId(session.id);
+
+    try {
+      await DeleteChatSessionRequest(session.id, token);
+      RemoveSession(session.id);
+      setSessionsViewState((previous) => ({
+        ...previous,
+        items: previous.items.filter((item) => item.id !== session.id),
+      }));
+      void TriggerSuccessNotification();
+      ShowToast("Session deleted. Transactions remain saved.", {
+        actionLabel: "Undo",
+        onActionPress: () => {
+          void HandleRestoreSession(session.id);
+        },
+        durationMs: TOAST_UNDO_DURATION_MS,
+      });
+    } catch (error: unknown) {
+      void TriggerWarningNotification();
+      if (error instanceof ApiRequestError && error.statusCode === 401) {
+        await SignOut();
+        return;
+      }
+
+      ShowToast(error instanceof Error ? error.message : "Unable to delete session.");
+    } finally {
+      setDeletingSessionId(null);
+    }
   }
 
   const walletNameMap = useMemo(() => {
@@ -474,56 +588,90 @@ export default function ChatSessionListScreen() {
 
                 {group.items.map((session) => {
                   const isCurrent = session.id === activeSessionId;
+                  const isDeletingThis = deletingSessionId === session.id;
                   const linkedWalletName = walletNameMap.get(session.walletId) ?? "Wallet";
                   const sessionTitle = session.title?.trim() || "Untitled chat";
 
                   return (
-                    <Pressable
+                    <View
                       key={session.id}
-                      onPress={() => HandleOpenSession(session)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${sessionTitle}, ${linkedWalletName}`}
-                      style={({ pressed }) => [
+                      style={[
                         styles.sessionRowCard,
                         {
-                          backgroundColor: pressed ? colors.surfaceInset : colors.surface,
+                          backgroundColor: colors.surface,
                           borderColor: isCurrent ? colors.accent : colors.borderSubtle,
                           borderWidth: isCurrent ? 1.5 : 1,
+                          opacity: isDeletingThis ? 0.5 : 1,
                         },
                       ]}
                     >
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.sessionTitle,
-                          { color: colors.inkPrimary },
+                      <Pressable
+                        onPress={() => HandleOpenSession(session)}
+                        disabled={isDeletingThis}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${sessionTitle}, ${linkedWalletName}`}
+                        style={({ pressed }) => [
+                          styles.sessionRowMainBtn,
+                          { opacity: pressed ? 0.72 : 1 },
                         ]}
                       >
-                        {sessionTitle}
-                      </Text>
-
-                      <View style={styles.sessionMetaRow}>
-                        <View
+                        <Text
+                          numberOfLines={1}
                           style={[
-                            styles.walletPillTag,
-                            { backgroundColor: colors.surfaceInset },
+                            styles.sessionTitle,
+                            { color: colors.inkPrimary },
                           ]}
                         >
-                          <Text
+                          {sessionTitle}
+                        </Text>
+
+                        <View style={styles.sessionMetaRow}>
+                          <View
                             style={[
-                              Typography.badgeMicro,
-                              { color: colors.inkSecondary },
+                              styles.walletPillTag,
+                              { backgroundColor: colors.surfaceInset },
                             ]}
                           >
-                            {linkedWalletName}
+                            <Text
+                              style={[
+                                Typography.badgeMicro,
+                                { color: colors.inkSecondary },
+                              ]}
+                            >
+                              {linkedWalletName}
+                            </Text>
+                          </View>
+
+                          <Text style={[Typography.metaMono, { color: colors.inkMuted }]}>
+                            {FormatRelativeUpdatedAt(session.updatedAt)}
                           </Text>
                         </View>
+                      </Pressable>
 
-                        <Text style={[Typography.metaMono, { color: colors.inkMuted }]}>
-                          {FormatRelativeUpdatedAt(session.updatedAt)}
-                        </Text>
-                      </View>
-                    </Pressable>
+                      <Pressable
+                        onPress={() => {
+                          void HandleDeleteSession(session);
+                        }}
+                        disabled={deletingSessionId !== null}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Delete ${sessionTitle}`}
+                        style={({ pressed }) => [
+                          styles.sessionDeleteBtn,
+                          {
+                            backgroundColor: pressed ? colors.dangerSoft : "transparent",
+                          },
+                        ]}
+                      >
+                        {({ pressed }) => (
+                          <TrashIcon
+                            size={16}
+                            color={pressed ? colors.danger : colors.inkMuted}
+                            weight="regular"
+                          />
+                        )}
+                      </Pressable>
+                    </View>
                   );
                 })}
               </View>
@@ -609,7 +757,9 @@ export default function ChatSessionListScreen() {
       </View>
 
       <ToastBanner
-        message={toastMessage}
+        message={toastState?.message ?? null}
+        actionLabel={toastState?.actionLabel}
+        onActionPress={toastState?.onActionPress}
         bottomOffset={Math.max(insets.bottom, Space.sm) + 148}
       />
     </SafeAreaView>
@@ -687,7 +837,23 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     paddingVertical: 12,
     paddingHorizontal: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  sessionRowMainBtn: {
+    flex: 1,
+    minWidth: 0,
     gap: 5,
+  },
+  sessionDeleteBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.control,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   sessionTitle: {
     fontFamily: FontFamilies.medium,

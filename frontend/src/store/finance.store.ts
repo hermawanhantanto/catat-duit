@@ -5,6 +5,7 @@ import {
   type ListChatSessionsResult,
 } from "@/api/chat.api";
 import { ApiRequestError } from "@/api/client";
+import { type SerializedTransaction } from "@/api/transaction.api";
 import { FetchUserWallets, type WalletItem } from "@/api/wallet.api";
 
 interface FinanceStoreState {
@@ -19,19 +20,25 @@ interface FinanceStoreState {
   readonly isBootstrapped: boolean;
   readonly bootstrapStepIndex: number;
   readonly bootstrapError: string | null;
+  readonly editingLedgerTransaction: SerializedTransaction | null;
+  readonly ledgerRevision: number;
   readonly BootstrapUserData: (
     userId: string,
     token: string,
   ) => Promise<{ readonly unauthorized: boolean }>;
   readonly RefreshWallets: (userId: string, token: string) => Promise<void>;
   readonly AddCreatedWallet: (wallet: WalletItem) => void;
+  readonly RemoveWallet: (walletId: string, promotedDefaultWalletId: string | null) => void;
   readonly SelectActiveWallet: (walletId: string) => void;
   readonly UpdateWalletBalance: (walletId: string, nextBalance: number) => void;
   readonly ToggleBalanceMask: () => void;
   readonly SetSessionsResult: (result: ListChatSessionsResult, append?: boolean) => void;
   readonly UpsertSession: (session: ChatSessionItem) => void;
+  readonly RemoveSession: (sessionId: string) => void;
   readonly SelectActiveSession: (session: ChatSessionItem) => void;
   readonly StartNewChatSession: () => void;
+  readonly SetEditingLedgerTransaction: (transaction: SerializedTransaction | null) => void;
+  readonly BumpLedgerRevision: () => void;
   readonly ResetFinanceState: () => void;
 }
 
@@ -75,6 +82,8 @@ export const useFinanceStore = create<FinanceStoreState>()((set, get) => ({
   isBootstrapped: false,
   bootstrapStepIndex: 0,
   bootstrapError: null,
+  editingLedgerTransaction: null,
+  ledgerRevision: 0,
 
   BootstrapUserData: async (userId: string, token: string) => {
     set({
@@ -174,6 +183,39 @@ export const useFinanceStore = create<FinanceStoreState>()((set, get) => ({
     });
   },
 
+  RemoveWallet: (walletId: string, promotedDefaultWalletId: string | null) => {
+    set((state) => {
+      const remainingWallets = state.wallets
+        .filter((wallet) => wallet.id !== walletId)
+        .map((wallet) =>
+          promotedDefaultWalletId && wallet.id === promotedDefaultWalletId
+            ? { ...wallet, isDefault: true }
+            : wallet,
+        );
+      const remainingSessions = state.sessions.filter(
+        (session) => session.walletId !== walletId,
+      );
+
+      const wasActiveWallet = state.activeWalletId === walletId;
+      const nextActiveWalletId = wasActiveWallet
+        ? PickDefaultWalletId(remainingWallets, promotedDefaultWalletId)
+        : state.activeWalletId;
+      const nextActiveSessionId =
+        wasActiveWallet ||
+        !remainingSessions.some((session) => session.id === state.activeSessionId)
+          ? PickLatestSessionForWallet(remainingSessions, nextActiveWalletId)
+          : state.activeSessionId;
+
+      return {
+        wallets: remainingWallets,
+        sessions: remainingSessions,
+        activeWalletId: nextActiveWalletId,
+        activeSessionId: nextActiveSessionId,
+        ledgerRevision: state.ledgerRevision + 1,
+      };
+    });
+  },
+
   SelectActiveWallet: (walletId: string) => {
     set((state) => {
       const nextSessionId = PickLatestSessionForWallet(state.sessions, walletId);
@@ -230,6 +272,13 @@ export const useFinanceStore = create<FinanceStoreState>()((set, get) => ({
     });
   },
 
+  RemoveSession: (sessionId: string) => {
+    set((state) => ({
+      sessions: state.sessions.filter((session) => session.id !== sessionId),
+      activeSessionId: state.activeSessionId === sessionId ? null : state.activeSessionId,
+    }));
+  },
+
   SelectActiveSession: (session: ChatSessionItem) => {
     set({
       activeSessionId: session.id,
@@ -241,6 +290,18 @@ export const useFinanceStore = create<FinanceStoreState>()((set, get) => ({
     set({
       activeSessionId: null,
     });
+  },
+
+  SetEditingLedgerTransaction: (transaction: SerializedTransaction | null) => {
+    set({
+      editingLedgerTransaction: transaction,
+    });
+  },
+
+  BumpLedgerRevision: () => {
+    set((state) => ({
+      ledgerRevision: state.ledgerRevision + 1,
+    }));
   },
 
   ResetFinanceState: () => {
@@ -256,6 +317,8 @@ export const useFinanceStore = create<FinanceStoreState>()((set, get) => ({
       isBootstrapped: false,
       bootstrapStepIndex: 0,
       bootstrapError: null,
+      editingLedgerTransaction: null,
+      ledgerRevision: 0,
     });
   },
 }));

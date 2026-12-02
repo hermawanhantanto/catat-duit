@@ -24,6 +24,8 @@ export const getChatMessagesParamsSchema = zod.object({
   sessionId: zod.uuid("Invalid sessionId"),
 });
 
+export const sessionIdParamsSchema = getChatMessagesParamsSchema;
+
 export const getChatMessagesQuerySchema = zod.object({
   cursor: zod.uuid("Invalid cursor").optional(),
   limit: zod.coerce

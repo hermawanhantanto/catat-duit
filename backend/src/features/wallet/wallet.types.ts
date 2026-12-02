@@ -9,3 +9,8 @@ export interface WalletResponse {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface DeleteWalletResult {
+  deletedWalletId: string;
+  promotedDefaultWalletId: string | null;
+}

@@ -1,7 +1,7 @@
 import { prisma } from "../../db/prisma.js";
 import { AppError } from "../../utils/app-error.js";
-import { type WalletResponse } from "./wallet.types.js";
 import { type CreateWalletInput } from "./wallet.schema.js";
+import { type DeleteWalletResult, type WalletResponse } from "./wallet.types.js";
 
 const walletSelect = {
   id: true,
@@ -77,5 +77,83 @@ export async function CreateWallet(
       },
       select: walletSelect,
     });
+  });
+}
+
+export async function DeleteWalletById(
+  userId: string,
+  walletId: string,
+): Promise<DeleteWalletResult> {
+  return prisma.$transaction(async (transactionClient) => {
+    const existing = await transactionClient.wallet.findFirst({
+      where: {
+        id: walletId,
+        userId,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        isDefault: true,
+      },
+    });
+
+    if (!existing) {
+      throw new AppError("Wallet not found", 404, "WALLET_NOT_FOUND");
+    }
+
+    const now = new Date();
+
+    const updateResult = await transactionClient.wallet.updateMany({
+      where: {
+        id: existing.id,
+        userId,
+        deletedAt: null,
+      },
+      data: {
+        deletedAt: now,
+        isDefault: false,
+      },
+    });
+
+    if (updateResult.count === 0) {
+      throw new AppError("Wallet not found", 404, "WALLET_NOT_FOUND");
+    }
+
+    await transactionClient.chatSession.updateMany({
+      where: {
+        userId,
+        walletId: existing.id,
+        deletedAt: null,
+      },
+      data: {
+        deletedAt: now,
+      },
+    });
+
+    let promotedDefaultWalletId: string | null = null;
+
+    if (existing.isDefault) {
+      const nextDefaultCandidate = await transactionClient.wallet.findFirst({
+        where: {
+          userId,
+          deletedAt: null,
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      });
+
+      if (nextDefaultCandidate) {
+        await transactionClient.wallet.update({
+          where: { id: nextDefaultCandidate.id },
+          data: { isDefault: true },
+        });
+        promotedDefaultWalletId = nextDefaultCandidate.id;
+      }
+    }
+
+    return {
+      deletedWalletId: existing.id,
+      promotedDefaultWalletId,
+    };
   });
 }

@@ -34,9 +34,30 @@ export interface TransactionMutationScope {
   walletId?: string;
 }
 
+export interface ListTransactionsSummary {
+  totalExpense: number;
+  totalIncome: number;
+  netAmount: number;
+  totalCount: number;
+}
+
+export interface ListTransactionsApiResult {
+  transactions: SerializedTransaction[];
+  summary: ListTransactionsSummary;
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export interface CreateTransactionApiResult {
+  transaction: SerializedTransaction;
+  walletBalance: number;
+}
+
 export interface UpdateTransactionApiResult {
   transaction: SerializedTransaction;
   walletBalance: number;
+  previousWalletId?: string;
+  previousWalletBalance?: number;
 }
 
 export interface DeleteTransactionApiResult {

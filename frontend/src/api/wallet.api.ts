@@ -20,6 +20,13 @@ export type WalletItem = zod.infer<typeof walletItemSchema>;
 
 const walletListSchema = zod.array(walletItemSchema);
 
+const deleteWalletResultSchema = zod.object({
+  deletedWalletId: zod.string().min(1),
+  promotedDefaultWalletId: zod.string().nullable(),
+});
+
+export type DeleteWalletResult = zod.infer<typeof deleteWalletResultSchema>;
+
 export const createWalletFormSchema = zod.object({
   name: zod
     .string()
@@ -64,5 +71,17 @@ export async function CreateUserWallet(
       ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
     },
     dataSchema: walletItemSchema,
+  });
+}
+
+export async function DeleteWalletRequest(
+  walletId: string,
+  token: string,
+): Promise<DeleteWalletResult> {
+  return SendJsonRequest({
+    path: `/api/wallets/${encodeURIComponent(walletId)}`,
+    method: "DELETE",
+    token,
+    dataSchema: deleteWalletResultSchema,
   });
 }

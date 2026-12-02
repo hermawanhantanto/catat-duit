@@ -7,10 +7,13 @@ import {
   getChatMessagesQuerySchema,
   getChatSessionsQuerySchema,
   sendChatMessageSchema,
+  sessionIdParamsSchema,
 } from "./chat.schema.js";
 import {
+  DeleteChatSessionById,
   GetChatMessages,
   GetChatSessions,
+  RestoreChatSessionById,
   SendChatMessage,
   StreamChatMessage,
 } from "./chat.service.js";
@@ -157,4 +160,42 @@ export async function StreamChatMessageHandler(
       response.end();
     }
   }
+}
+
+export async function DeleteChatSessionHandler(
+  request: Request,
+  response: Response,
+): Promise<void> {
+  if (!request.userId) {
+    throw new AppError("Unauthorized", 401, "UNAUTHORIZED");
+  }
+
+  const paramsValidation = ValidateSchema(sessionIdParamsSchema, request.params);
+  if (!paramsValidation.success) {
+    SendError(response, 400, "Validation failed", paramsValidation.errors);
+    return;
+  }
+
+  const result = await DeleteChatSessionById(request.userId, paramsValidation.data.sessionId);
+
+  SendSuccess(response, 200, "Chat session deleted successfully", result);
+}
+
+export async function RestoreChatSessionHandler(
+  request: Request,
+  response: Response,
+): Promise<void> {
+  if (!request.userId) {
+    throw new AppError("Unauthorized", 401, "UNAUTHORIZED");
+  }
+
+  const paramsValidation = ValidateSchema(sessionIdParamsSchema, request.params);
+  if (!paramsValidation.success) {
+    SendError(response, 400, "Validation failed", paramsValidation.errors);
+    return;
+  }
+
+  const session = await RestoreChatSessionById(request.userId, paramsValidation.data.sessionId);
+
+  SendSuccess(response, 200, "Chat session restored successfully", session);
 }
