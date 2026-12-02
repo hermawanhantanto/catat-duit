@@ -1,15 +1,25 @@
-import { useEffect, useState } from 'react';
-import { useColorScheme as useRNColorScheme } from 'react-native';
+import { useSyncExternalStore } from "react";
+import { useColorScheme as useRNColorScheme } from "react-native";
 
-/**
- * To support static rendering, this value needs to be re-calculated on the client side for web
- */
+function SubscribeHydration(): () => void {
+  return () => {};
+}
+
+function GetClientHydratedSnapshot(): boolean {
+  return true;
+}
+
+function GetServerHydratedSnapshot(): boolean {
+  return false;
+}
+
+// WHY: Static web rendering defaults to light until client hydration resolves system preference
 export function useColorScheme() {
-  const [hasHydrated, setHasHydrated] = useState(false);
-
-  useEffect(() => {
-    setHasHydrated(true);
-  }, []);
+  const hasHydrated = useSyncExternalStore(
+    SubscribeHydration,
+    GetClientHydratedSnapshot,
+    GetServerHydratedSnapshot,
+  );
 
   const colorScheme = useRNColorScheme();
 
@@ -17,5 +27,5 @@ export function useColorScheme() {
     return colorScheme;
   }
 
-  return 'light';
+  return "light";
 }

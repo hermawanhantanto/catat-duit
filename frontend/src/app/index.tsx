@@ -1,98 +1,1002 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from "expo-router";
+import {
+  ArrowUpIcon,
+  CaretDownIcon,
+  MicrophoneIcon,
+  NotePencilIcon,
+  PlusIcon,
+  SidebarSimpleIcon,
+  WifiSlashIcon,
+} from "phosphor-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  FetchChatMessages,
+  SendChatMessageRequest,
+  type ChatMessageItem,
+} from "@/api/chat.api";
+import { ApiRequestError } from "@/api/client";
+import {
+  AssistantMessageView,
+  AssistantThinkingView,
+} from "@/components/chat/AssistantMessageView";
+import { LoadingSyncView } from "@/components/LoadingSyncView";
+import { BrandMark } from "@/components/ui/BrandMark";
+import { PrimaryButton } from "@/components/ui/Button";
+import { IconButton44, ScreenHeader } from "@/components/ui/ScreenHeader";
+import { ToastBanner } from "@/components/ui/ToastBanner";
+import { useAppTheme } from "@/hooks/use-theme";
+import { useAuthStore } from "@/store/auth.store";
+import { useFinanceStore } from "@/store/finance.store";
+import { FontFamilies, Radius, Space, Typography } from "@/theme/tokens";
+import {
+  FormatDateDivider,
+  FormatIdr,
+  FormatLocalIsoDatetime,
+  FormatMessageTime,
+} from "@/utils/format";
+import {
+  TriggerLightImpact,
+  TriggerSuccessNotification,
+  TriggerWarningNotification,
+} from "@/utils/haptics";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+const STARTER_PROMPTS = [
+  "Beli kopi susu 25rb",
+  "Gajian 10jt hari ini",
+  "Makan siang 32rb",
+  "Pengeluaran minggu ini berapa?",
+] as const;
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+const TOAST_DURATION_MS = 3200;
+
+type StreamEntry =
+  | { readonly kind: "divider"; readonly id: string; readonly label: string }
+  | { readonly kind: "message"; readonly id: string; readonly message: ChatMessageItem }
+  | { readonly kind: "thinking"; readonly id: string };
+
+function BuildStreamEntries(
+  messages: readonly ChatMessageItem[],
+  isSending: boolean,
+): readonly StreamEntry[] {
+  const entries: StreamEntry[] = [];
+  let lastDividerLabel = "";
+
+  for (const message of messages) {
+    const dividerLabel = FormatDateDivider(message.createdAt);
+    if (dividerLabel !== lastDividerLabel) {
+      entries.push({
+        kind: "divider",
+        id: `divider-${dividerLabel}-${message.id}`,
+        label: dividerLabel,
+      });
+      lastDividerLabel = dividerLabel;
+    }
+
+    entries.push({
+      kind: "message",
+      id: message.id,
+      message,
+    });
   }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
+
+  if (isSending) {
+    entries.push({
+      kind: "thinking",
+      id: "assistant-thinking",
+    });
   }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+
+  return entries;
 }
 
-export default function HomeScreen() {
+export default function HomeChatScreen() {
+  const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+
+  const user = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
+  const SignOut = useAuthStore((state) => state.SignOut);
+
+  const wallets = useFinanceStore((state) => state.wallets);
+  const activeWalletId = useFinanceStore((state) => state.activeWalletId);
+  const activeSessionId = useFinanceStore((state) => state.activeSessionId);
+  const isBalanceMasked = useFinanceStore((state) => state.isBalanceMasked);
+  const isBootstrapped = useFinanceStore((state) => state.isBootstrapped);
+  const isBootstrapping = useFinanceStore((state) => state.isBootstrapping);
+  const bootstrapStepIndex = useFinanceStore((state) => state.bootstrapStepIndex);
+  const bootstrapError = useFinanceStore((state) => state.bootstrapError);
+  const BootstrapUserData = useFinanceStore((state) => state.BootstrapUserData);
+  const UpdateWalletBalance = useFinanceStore((state) => state.UpdateWalletBalance);
+  const UpsertSession = useFinanceStore((state) => state.UpsertSession);
+  const StartNewChatSession = useFinanceStore((state) => state.StartNewChatSession);
+
+  const activeWallet = useMemo(
+    () => wallets.find((wallet) => wallet.id === activeWalletId) ?? wallets[0] ?? null,
+    [activeWalletId, wallets],
+  );
+
+  const [messagesState, setMessagesState] = useState<{
+    readonly sessionId: string | null;
+    readonly items: readonly ChatMessageItem[];
+    readonly nextCursor: string | null;
+    readonly hasMore: boolean;
+  }>({
+    sessionId: null,
+    items: [],
+    nextCursor: null,
+    hasMore: false,
+  });
+  const [isLoadingEarlier, setIsLoadingEarlier] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [draftText, setDraftText] = useState("");
+  const [failedRetryContent, setFailedRetryContent] = useState<string | null>(null);
+  const [failedRetryReason, setFailedRetryReason] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const listRef = useRef<FlatList<StreamEntry> | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const ShowToast = useCallback((message: string): void => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+
+    setToastMessage(message);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, TOAST_DURATION_MS);
+  }, []);
+
+  const RunBootstrap = useCallback(async (): Promise<void> => {
+    if (!user || !token) {
+      return;
+    }
+
+    const result = await BootstrapUserData(user.id, token);
+    if (result.unauthorized) {
+      await SignOut();
+    }
+  }, [BootstrapUserData, SignOut, token, user]);
+
+  useEffect(() => {
+    if (!isBootstrapped && !isBootstrapping && !bootstrapError && user && token) {
+      void RunBootstrap();
+    }
+  }, [RunBootstrap, bootstrapError, isBootstrapped, isBootstrapping, token, user]);
+
+  const isSessionAlreadyLoaded =
+    activeSessionId !== null && messagesState.sessionId === activeSessionId;
+
+  useEffect(() => {
+    if (!isBootstrapped || !token || !activeSessionId || isSessionAlreadyLoaded) {
+      return;
+    }
+
+    let isCancelled = false;
+
+    async function LoadSessionHistory(): Promise<void> {
+      if (!token || !activeSessionId) {
+        return;
+      }
+
+      try {
+        const result = await FetchChatMessages({
+          token,
+          sessionId: activeSessionId,
+          limit: 30,
+        });
+
+        if (isCancelled) {
+          return;
+        }
+
+        // WHY: Backend returns messages newest-first for cursor pagination; reverse for chronological display
+        const chronological = [...result.messages].reverse();
+        setMessagesState({
+          sessionId: activeSessionId,
+          items: chronological,
+          nextCursor: result.nextCursor,
+          hasMore: result.hasMore,
+        });
+      } catch (error: unknown) {
+        if (isCancelled) {
+          return;
+        }
+
+        if (error instanceof ApiRequestError && error.statusCode === 401) {
+          await SignOut();
+          return;
+        }
+
+        if (error instanceof ApiRequestError && error.statusCode === 404) {
+          StartNewChatSession();
+          return;
+        }
+
+        setMessagesState({
+          sessionId: activeSessionId,
+          items: [],
+          nextCursor: null,
+          hasMore: false,
+        });
+
+        const errorText =
+          error instanceof Error ? error.message : "Unable to load chat messages.";
+        ShowToast(errorText);
+      }
+    }
+
+    void LoadSessionHistory();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [
+    ShowToast,
+    SignOut,
+    StartNewChatSession,
+    activeSessionId,
+    isBootstrapped,
+    isSessionAlreadyLoaded,
+    token,
+  ]);
+
+  const isLoadingMessages = activeSessionId !== null && !isSessionAlreadyLoaded;
+  const visibleMessages =
+    activeSessionId === null
+      ? messagesState.sessionId === null
+        ? messagesState.items
+        : []
+      : isSessionAlreadyLoaded
+        ? messagesState.items
+        : [];
+  const messagesNextCursor = isSessionAlreadyLoaded ? messagesState.nextCursor : null;
+  const messagesHasMore = isSessionAlreadyLoaded ? messagesState.hasMore : false;
+
+  async function HandleLoadEarlierMessages(): Promise<void> {
+    if (!token || !activeSessionId || !messagesNextCursor || isLoadingEarlier) {
+      return;
+    }
+
+    setIsLoadingEarlier(true);
+    try {
+      const result = await FetchChatMessages({
+        token,
+        sessionId: activeSessionId,
+        cursor: messagesNextCursor,
+        limit: 30,
+      });
+
+      const olderChronological = [...result.messages].reverse();
+      setMessagesState((current) => {
+        if (current.sessionId !== activeSessionId) {
+          return current;
+        }
+
+        const existingIds = new Set(current.items.map((item) => item.id));
+        const uniqueOlder = olderChronological.filter((item) => !existingIds.has(item.id));
+        return {
+          sessionId: current.sessionId,
+          items: [...uniqueOlder, ...current.items],
+          nextCursor: result.nextCursor,
+          hasMore: result.hasMore,
+        };
+      });
+    } catch (error: unknown) {
+      if (error instanceof ApiRequestError && error.statusCode === 401) {
+        await SignOut();
+        return;
+      }
+
+      ShowToast("Unable to load earlier messages.");
+    } finally {
+      setIsLoadingEarlier(false);
+    }
+  }
+
+  async function SubmitMessageContent(rawContent: string): Promise<void> {
+    const trimmed = rawContent.trim();
+    if (!trimmed || !token || !activeWallet || isSending) {
+      return;
+    }
+
+    void TriggerLightImpact();
+    setDraftText("");
+    setFailedRetryContent(null);
+    setFailedRetryReason(null);
+    setIsSending(true);
+
+    const optimisticId = `optimistic-${Date.now()}`;
+    const optimisticMessage: ChatMessageItem = {
+      id: optimisticId,
+      sessionId: activeSessionId ?? "pending-session",
+      role: "USER",
+      inputMode: "TEXT",
+      content: trimmed,
+      createdAt: new Date().toISOString(),
+    };
+
+    const targetSessionBeforeSend = activeSessionId;
+    setMessagesState((previous) => ({
+      sessionId: targetSessionBeforeSend,
+      items:
+        previous.sessionId === targetSessionBeforeSend
+          ? [...previous.items, optimisticMessage]
+          : [optimisticMessage],
+      nextCursor:
+        previous.sessionId === targetSessionBeforeSend ? previous.nextCursor : null,
+      hasMore: previous.sessionId === targetSessionBeforeSend ? previous.hasMore : false,
+    }));
+
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToEnd({ animated: true });
+    });
+
+    try {
+      const result = await SendChatMessageRequest({
+        token,
+        sessionId: activeSessionId ?? undefined,
+        walletId: activeSessionId ? undefined : activeWallet.id,
+        content: trimmed,
+        clientDatetime: FormatLocalIsoDatetime(),
+      });
+
+      setMessagesState((previous) => {
+        const baseItems =
+          previous.sessionId === targetSessionBeforeSend ? previous.items : [];
+        const withoutOptimistic = baseItems.filter((item) => item.id !== optimisticId);
+        return {
+          sessionId: result.session.id,
+          items: [...withoutOptimistic, result.userMessage, result.assistantMessage],
+          nextCursor: previous.nextCursor,
+          hasMore: previous.hasMore,
+        };
+      });
+
+      UpdateWalletBalance(result.session.walletId, result.walletBalance);
+      UpsertSession(result.session);
+      void TriggerSuccessNotification();
+
+      requestAnimationFrame(() => {
+        listRef.current?.scrollToEnd({ animated: true });
+      });
+    } catch (error: unknown) {
+      void TriggerWarningNotification();
+      setMessagesState((previous) => ({
+        ...previous,
+        items: previous.items.filter((item) => item.id !== optimisticId),
+      }));
+
+      if (error instanceof ApiRequestError && error.statusCode === 401) {
+        await SignOut();
+        return;
+      }
+
+      setDraftText(trimmed);
+      setFailedRetryContent(trimmed);
+      setFailedRetryReason(
+        error instanceof Error
+          ? error.message
+          : "No connection. Draft preserved.",
+      );
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  function HandleStartNewChat(): void {
+    setFailedRetryContent(null);
+    setFailedRetryReason(null);
+    setDraftText("");
+    setMessagesState({
+      sessionId: null,
+      items: [],
+      nextCursor: null,
+      hasMore: false,
+    });
+    StartNewChatSession();
+    ShowToast("Started a fresh chat.");
+  }
+
+  function HandleVoiceTap(): void {
+    void TriggerLightImpact();
+    ShowToast("Voice logging is coming next. Type naturally for now.");
+  }
+
+  if (!isBootstrapped) {
+    return (
+      <LoadingSyncView
+        stepIndex={bootstrapStepIndex}
+        walletCount={wallets.length}
+        errorMessage={bootstrapError}
+        onRetry={() => {
+          void RunBootstrap();
+        }}
+        onSignOut={() => {
+          void SignOut();
+        }}
+      />
+    );
+  }
+
+  const streamEntries = BuildStreamEntries(visibleMessages, isSending);
+  const hasDraft = draftText.trim().length > 0;
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+    <SafeAreaView
+      edges={["top"]}
+      style={[styles.safeArea, { backgroundColor: colors.canvas }]}
+    >
+      <ScreenHeader
+        leftSlot={
+          <IconButton44
+            icon={<SidebarSimpleIcon size={20} color={colors.inkPrimary} weight="regular" />}
+            onPress={() => router.push("/sessions")}
+            accessibilityLabel="Open chat sessions"
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
+        }
+        centerSlot={
+          <Pressable
+            onPress={() => {
+              void TriggerLightImpact();
+              router.push(activeWallet ? "/wallets" : "/create-wallet");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              activeWallet
+                ? `Active wallet ${activeWallet.name}, balance ${FormatIdr(activeWallet.balance, isBalanceMasked)}`
+                : "Add your first wallet"
+            }
+            style={({ pressed }) => [
+              styles.walletSwitcherPill,
+              {
+                backgroundColor: pressed ? colors.surfaceInset : colors.surface,
+                borderColor: colors.borderSubtle,
+              },
+            ]}
+          >
+            {activeWallet ? (
+              <>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.switcherName, { color: colors.inkPrimary }]}
+                >
+                  {activeWallet.name}
+                </Text>
+                <View
+                  style={[styles.switcherSep, { backgroundColor: colors.borderStrong }]}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[styles.switcherBalance, { color: colors.inkSecondary }]}
+                >
+                  {FormatIdr(activeWallet.balance, isBalanceMasked)}
+                </Text>
+                <CaretDownIcon size={13} color={colors.inkMuted} weight="regular" />
+              </>
+            ) : (
+              <>
+                <PlusIcon size={14} color={colors.accent} weight="regular" />
+                <Text style={[styles.switcherName, { color: colors.inkPrimary }]}>
+                  Add wallet
+                </Text>
+              </>
+            )}
+          </Pressable>
+        }
+        rightSlot={
+          <IconButton44
+            icon={<NotePencilIcon size={20} color={colors.inkPrimary} weight="regular" />}
+            onPress={HandleStartNewChat}
+            disabled={!activeWallet || isSending}
+            accessibilityLabel="Start new chat"
           />
-        </ThemedView>
+        }
+      />
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      {failedRetryReason ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.retryBanner,
+            {
+              backgroundColor: colors.dangerSoft,
+              borderBottomColor: colors.dangerBorder,
+            },
+          ]}
+        >
+          <View style={styles.retryBannerLeft}>
+            <WifiSlashIcon size={16} color={colors.danger} weight="regular" />
+            <Text
+              numberOfLines={2}
+              style={[Typography.caption, styles.retryBannerText, { color: colors.danger }]}
+            >
+              {failedRetryReason}
+            </Text>
+          </View>
+          {failedRetryContent ? (
+            <Pressable
+              onPress={() => {
+                void SubmitMessageContent(failedRetryContent);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Retry sending message"
+              style={[
+                styles.retryPillBtn,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.borderSubtle,
+                },
+              ]}
+            >
+              <Text style={[Typography.caption, { color: colors.inkPrimary }]}>Retry</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      <KeyboardAvoidingView
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        {!activeWallet ? (
+          <View style={styles.emptyContainer}>
+            <View style={styles.emptyInner}>
+              <BrandMark size={40} />
+              <Text
+                style={[
+                  Typography.headingMd,
+                  styles.centeredText,
+                  { color: colors.inkPrimary },
+                ]}
+              >
+                Create your first wallet
+              </Text>
+              <Text
+                style={[
+                  Typography.bodySm,
+                  styles.centeredText,
+                  styles.emptySubtitle,
+                  { color: colors.inkSecondary },
+                ]}
+              >
+                Add a bank, e-wallet, or cash wallet so CatatDuit knows where to record your transactions.
+              </Text>
+              <View style={styles.emptyPrimaryAction}>
+                <PrimaryButton
+                  label="Add wallet"
+                  onPress={() => router.push("/create-wallet")}
+                  leadingIcon={
+                    <PlusIcon size={17} color={colors.onPrimary} weight="regular" />
+                  }
+                />
+              </View>
+            </View>
+          </View>
+        ) : isLoadingMessages ? (
+          <View style={styles.centerLoader}>
+            <ActivityIndicator size="small" color={colors.accent} />
+            <Text style={[Typography.caption, { color: colors.inkMuted }]}>
+              Loading conversation...
+            </Text>
+          </View>
+        ) : streamEntries.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <View style={styles.emptyInner}>
+              <BrandMark size={38} />
+              <Text
+                style={[
+                  Typography.headingMd,
+                  styles.centeredText,
+                  { color: colors.inkPrimary },
+                ]}
+              >
+                What did you spend or earn?
+              </Text>
+              <Text
+                style={[
+                  Typography.bodySm,
+                  styles.centeredText,
+                  styles.emptySubtitle,
+                  { color: colors.inkSecondary },
+                ]}
+              >
+                Type naturally in Bahasa Indonesia or English. Logged straight to {activeWallet.name}.
+              </Text>
+
+              <View style={styles.starterChipsWrap}>
+                {STARTER_PROMPTS.map((promptText) => (
+                  <Pressable
+                    key={promptText}
+                    onPress={() => {
+                      void SubmitMessageContent(promptText);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={promptText}
+                    style={({ pressed }) => [
+                      styles.starterChip,
+                      {
+                        backgroundColor: pressed ? colors.surfaceInset : colors.surface,
+                        borderColor: colors.borderSubtle,
+                      },
+                    ]}
+                  >
+                    <Text style={[Typography.label, { color: colors.inkPrimary }]}>
+                      {promptText}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          </View>
+        ) : (
+          <FlatList
+            ref={listRef}
+            data={streamEntries}
+            keyExtractor={(item) => item.id}
+            style={styles.messageList}
+            contentContainerStyle={styles.messageListContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            ListHeaderComponent={
+              messagesHasMore ? (
+                <View style={styles.loadEarlierWrap}>
+                  <Pressable
+                    onPress={() => {
+                      void HandleLoadEarlierMessages();
+                    }}
+                    disabled={isLoadingEarlier}
+                    style={[
+                      styles.loadEarlierPill,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.borderSubtle,
+                      },
+                    ]}
+                  >
+                    <Text style={[Typography.caption, { color: colors.inkSecondary }]}>
+                      {isLoadingEarlier ? "Loading earlier..." : "Load earlier messages"}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : undefined
+            }
+            renderItem={({ item }) => {
+              if (item.kind === "divider") {
+                return (
+                  <Text
+                    style={[
+                      Typography.caption,
+                      styles.dateDivider,
+                      { color: colors.inkMuted },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                );
+              }
+
+              if (item.kind === "thinking") {
+                return <AssistantThinkingView />;
+              }
+
+              const { message } = item;
+
+              if (message.role === "USER") {
+                return (
+                  <View style={styles.userMessageRow}>
+                    <View
+                      style={[
+                        styles.userBubble,
+                        { backgroundColor: colors.inkPrimary },
+                      ]}
+                    >
+                      <Text style={[styles.userBubbleText, { color: colors.onPrimary }]}>
+                        {message.content}
+                      </Text>
+                    </View>
+                    <Text style={[Typography.metaMono, { color: colors.inkMuted }]}>
+                      {FormatMessageTime(message.createdAt)}
+                    </Text>
+                  </View>
+                );
+              }
+
+              return (
+                <AssistantMessageView
+                  content={message.content}
+                  createdAt={message.createdAt}
+                />
+              );
+            }}
+          />
+        )}
+
+        {activeWallet ? (
+          <View
+            style={[
+              styles.composerDock,
+              {
+                backgroundColor: colors.surfaceFrosted,
+                borderTopColor: colors.borderSubtle,
+                paddingBottom: Math.max(insets.bottom, Space.sm) + Space.xs,
+              },
+            ]}
+          >
+            <View style={styles.composerInner}>
+              <View
+                style={[
+                  styles.composerPill,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderSubtle,
+                  },
+                ]}
+              >
+                <TextInput
+                  value={draftText}
+                  onChangeText={setDraftText}
+                  placeholder="Log expense, income, or ask..."
+                  placeholderTextColor={colors.inkPlaceholder}
+                  selectionColor={colors.accent}
+                  cursorColor={colors.inkPrimary}
+                  multiline
+                  maxLength={2000}
+                  editable={!isSending}
+                  style={[
+                    Typography.bodyMd,
+                    styles.composerInput,
+                    { color: colors.inkPrimary },
+                  ]}
+                />
+
+                {hasDraft ? (
+                  <Pressable
+                    onPress={() => {
+                      void SubmitMessageContent(draftText);
+                    }}
+                    disabled={isSending}
+                    accessibilityRole="button"
+                    accessibilityLabel="Send message"
+                    style={({ pressed }) => [
+                      styles.composerCircleBtn,
+                      {
+                        backgroundColor: colors.inkPrimary,
+                        opacity: isSending ? 0.55 : pressed ? 0.88 : 1,
+                      },
+                    ]}
+                  >
+                    <ArrowUpIcon size={18} color={colors.onPrimary} weight="regular" />
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={HandleVoiceTap}
+                    disabled={isSending}
+                    accessibilityRole="button"
+                    accessibilityLabel="Voice input"
+                    style={({ pressed }) => [
+                      styles.composerCircleBtn,
+                      {
+                        backgroundColor: colors.inkPrimary,
+                        opacity: isSending ? 0.55 : pressed ? 0.88 : 1,
+                      },
+                    ]}
+                  >
+                    <MicrophoneIcon size={18} color={colors.onPrimary} weight="regular" />
+                  </Pressable>
+                )}
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
+
+      <ToastBanner
+        message={toastMessage}
+        bottomOffset={Math.max(insets.bottom, Space.sm) + 74}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
+  keyboardContainer: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
   },
-  title: {
-    textAlign: 'center',
+  walletSwitcherPill: {
+    height: 36,
+    maxWidth: 248,
+    paddingHorizontal: 12,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
   },
-  code: {
-    textTransform: 'uppercase',
+  switcherName: {
+    fontFamily: FontFamilies.semiBold,
+    fontSize: 13.5,
+    lineHeight: 18,
+    letterSpacing: -0.2,
+    flexShrink: 1,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  switcherSep: {
+    width: 1,
+    height: 12,
+  },
+  switcherBalance: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 12.5,
+    lineHeight: 16,
+    fontVariant: ["tabular-nums"],
+  },
+  retryBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Space.sm,
+    paddingVertical: 10,
+    paddingHorizontal: Space.md,
+    borderBottomWidth: 1,
+  },
+  retryBannerLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.xs,
+  },
+  retryBannerText: {
+    flex: 1,
+  },
+  retryPillBtn: {
+    height: 28,
+    paddingHorizontal: 11,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  centerLoader: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Space.xs,
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: Space.xl,
+  },
+  emptyInner: {
+    width: "100%",
+    maxWidth: 360,
+    alignItems: "center",
+    gap: Space.sm,
+  },
+  centeredText: {
+    textAlign: "center",
+  },
+  emptySubtitle: {
+    maxWidth: 290,
+  },
+  emptyPrimaryAction: {
+    width: "100%",
+    marginTop: Space.sm,
+  },
+  starterChipsWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: Space.xs,
+    marginTop: Space.sm,
+  },
+  starterChip: {
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+  },
+  messageList: {
+    flex: 1,
+  },
+  messageListContent: {
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+    paddingHorizontal: Space.md,
+    paddingTop: Space.md,
+    paddingBottom: Space.xl,
+    gap: 18,
+  },
+  loadEarlierWrap: {
+    alignItems: "center",
+    paddingBottom: Space.xs,
+  },
+  loadEarlierPill: {
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+  },
+  dateDivider: {
+    textAlign: "center",
+    paddingVertical: 2,
+  },
+  userMessageRow: {
+    alignItems: "flex-end",
+    gap: 4,
+  },
+  userBubble: {
+    maxWidth: "82%",
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 6,
+  },
+  userBubbleText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 14.5,
+    lineHeight: 21,
+  },
+  composerDock: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    paddingHorizontal: Space.sm,
+    alignItems: "center",
+  },
+  composerInner: {
+    width: "100%",
+    maxWidth: 640,
+  },
+  composerPill: {
+    minHeight: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingLeft: Space.md,
+    paddingRight: 5,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: Space.xs,
+  },
+  composerInput: {
+    flex: 1,
+    minHeight: 38,
+    maxHeight: 112,
+    paddingTop: Platform.OS === "ios" ? 9 : 7,
+    paddingBottom: Platform.OS === "ios" ? 9 : 7,
+  },
+  composerCircleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
