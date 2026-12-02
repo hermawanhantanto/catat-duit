@@ -5,10 +5,15 @@ import { AppError } from "../../utils/app-error.js";
 import { GenerateSessionTitle, RunFinanceAgent } from "./chat.agent.js";
 import {
   type ChatSessionItem,
+  type ListChatMessagesResult,
   type ListChatSessionsResult,
   type SendChatMessageResult,
 } from "./chat.types.js";
-import { type GetChatSessionsQuery, type SendChatMessageInput } from "./chat.validator.js";
+import {
+  type GetChatMessagesQuery,
+  type GetChatSessionsQuery,
+  type SendChatMessageInput,
+} from "./chat.validator.js";
 
 const RECENT_HISTORY_LIMIT = 10;
 
@@ -41,6 +46,62 @@ export async function GetChatSessions(
 
   return {
     sessions,
+    nextCursor,
+    hasMore,
+  };
+}
+
+export async function GetChatMessages(
+  userId: string,
+  sessionId: string,
+  query: GetChatMessagesQuery,
+): Promise<ListChatMessagesResult> {
+  const session = await prisma.chatSession.findFirst({
+    where: {
+      id: sessionId,
+      userId,
+      deletedAt: null,
+      wallet: { deletedAt: null },
+    },
+    select: {
+      id: true,
+      walletId: true,
+      title: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  if (!session) {
+    throw new AppError("Chat session not found", 404, "CHAT_SESSION_NOT_FOUND");
+  }
+
+  const rows = await prisma.chatMessage.findMany({
+    where: {
+      sessionId,
+      deletedAt: null,
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: query.limit + 1,
+    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    select: {
+      id: true,
+      sessionId: true,
+      role: true,
+      inputMode: true,
+      content: true,
+      createdAt: true,
+    },
+  });
+
+  const hasMore = rows.length > query.limit;
+  const messages = hasMore ? rows.slice(0, query.limit) : rows;
+  const lastMessage = messages.at(-1);
+  const nextCursor = hasMore && lastMessage ? lastMessage.id : null;
+
+  return {
+    session,
+    messages,
     nextCursor,
     hasMore,
   };

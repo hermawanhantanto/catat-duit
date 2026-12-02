@@ -25,6 +25,13 @@ export interface ChatMessageItem {
   createdAt: Date;
 }
 
+export interface ListChatMessagesResult {
+  session: ChatSessionItem;
+  messages: ChatMessageItem[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
 export interface SendChatMessageResult {
   session: ChatSessionItem;
   userMessage: ChatMessageItem;

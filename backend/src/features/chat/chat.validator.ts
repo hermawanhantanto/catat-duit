@@ -2,6 +2,8 @@ import * as zod from "zod";
 
 const DEFAULT_SESSIONS_LIMIT = 20;
 const MAX_SESSIONS_LIMIT = 50;
+const DEFAULT_MESSAGES_LIMIT = 30;
+const MAX_MESSAGES_LIMIT = 100;
 
 export const getChatSessionsQuerySchema = zod.object({
   walletId: zod.uuid("Invalid walletId").optional(),
@@ -15,6 +17,24 @@ export const getChatSessionsQuerySchema = zod.object({
 });
 
 export type GetChatSessionsQuery = zod.infer<typeof getChatSessionsQuerySchema>;
+
+export const getChatMessagesParamsSchema = zod.object({
+  sessionId: zod.uuid("Invalid sessionId"),
+});
+
+export type GetChatMessagesParams = zod.infer<typeof getChatMessagesParamsSchema>;
+
+export const getChatMessagesQuerySchema = zod.object({
+  cursor: zod.uuid("Invalid cursor").optional(),
+  limit: zod.coerce
+    .number("Limit must be a number")
+    .int("Limit must be an integer")
+    .min(1, "Limit must be at least 1")
+    .max(MAX_MESSAGES_LIMIT, `Limit must be at most ${String(MAX_MESSAGES_LIMIT)}`)
+    .default(DEFAULT_MESSAGES_LIMIT),
+});
+
+export type GetChatMessagesQuery = zod.infer<typeof getChatMessagesQuerySchema>;
 
 export const sendChatMessageSchema = zod
   .object({
