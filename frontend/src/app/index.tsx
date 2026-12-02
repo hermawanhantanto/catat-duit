@@ -27,9 +27,17 @@ import {
 } from "@/api/chat.api";
 import { ApiRequestError } from "@/api/client";
 import {
+  DeleteTransactionRequest,
+  RestoreTransactionRequest,
+  UpdateTransactionRequest,
+  type PatchTransactionPayload,
+  type SerializedTransaction,
+} from "@/api/transaction.api";
+import {
   AssistantMessageView,
   AssistantThinkingView,
 } from "@/components/chat/AssistantMessageView";
+import { EditTransactionSheet } from "@/components/chat/EditTransactionSheet";
 import { LoadingSyncView } from "@/components/LoadingSyncView";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { PrimaryButton } from "@/components/ui/Button";
@@ -59,6 +67,122 @@ const STARTER_PROMPTS = [
 ] as const;
 
 const TOAST_DURATION_MS = 3200;
+const TOAST_UNDO_DURATION_MS = 5500;
+
+interface ToastState {
+  readonly message: string;
+  readonly actionLabel?: string;
+  readonly onActionPress?: () => void;
+}
+
+interface ShowToastOptions {
+  readonly actionLabel?: string;
+  readonly onActionPress?: () => void;
+  readonly durationMs?: number;
+}
+
+function PatchTransactionInMessages(
+  messages: readonly ChatMessageItem[],
+  updatedTransaction: SerializedTransaction,
+): readonly ChatMessageItem[] {
+  return messages.map((message) => {
+    const queryResult = message.queryResult;
+    if (!queryResult) {
+      return message;
+    }
+
+    let didChange = false;
+
+    const nextTransactions = queryResult.transactions?.map((item) => {
+      if (item.id !== updatedTransaction.id) {
+        return item;
+      }
+      didChange = true;
+      return updatedTransaction;
+    });
+
+    const nextSummary = queryResult.summary
+      ? {
+          ...queryResult.summary,
+          transactions: queryResult.summary.transactions.map((item) => {
+            if (item.id !== updatedTransaction.id) {
+              return item;
+            }
+            didChange = true;
+            return updatedTransaction;
+          }),
+        }
+      : undefined;
+
+    if (!didChange) {
+      return message;
+    }
+
+    return {
+      ...message,
+      queryResult: {
+        ...queryResult,
+        ...(nextTransactions ? { transactions: nextTransactions } : {}),
+        ...(nextSummary ? { summary: nextSummary } : {}),
+      },
+    };
+  });
+}
+
+function SetTransactionsDeletedInMessages(
+  messages: readonly ChatMessageItem[],
+  transactionIds: readonly string[],
+  isDeleted: boolean,
+): readonly ChatMessageItem[] {
+  if (transactionIds.length === 0) {
+    return messages;
+  }
+
+  const targetIds = new Set(transactionIds);
+
+  return messages.map((message) => {
+    const queryResult = message.queryResult;
+    if (!queryResult) {
+      return message;
+    }
+
+    let didChange = false;
+
+    const nextTransactions = queryResult.transactions?.map((item) => {
+      if (!targetIds.has(item.id) || item.isDeleted === isDeleted) {
+        return item;
+      }
+      didChange = true;
+      return { ...item, isDeleted };
+    });
+
+    const nextSummary = queryResult.summary
+      ? {
+          ...queryResult.summary,
+          transactions: queryResult.summary.transactions.map((item) => {
+            if (!targetIds.has(item.id) || item.isDeleted === isDeleted) {
+              return item;
+            }
+            didChange = true;
+            return { ...item, isDeleted };
+          }),
+        }
+      : undefined;
+
+    if (!didChange) {
+      return message;
+    }
+
+    return {
+      ...message,
+      queryResult: {
+        ...queryResult,
+        ...(nextTransactions ? { transactions: nextTransactions } : {}),
+        ...(nextSummary ? { summary: nextSummary } : {}),
+      },
+    };
+  });
+}
 
 type StreamEntry =
   | { readonly kind: "divider"; readonly id: string; readonly label: string }
@@ -142,7 +266,11 @@ export default function HomeChatScreen() {
   const [draftText, setDraftText] = useState("");
   const [failedRetryContent, setFailedRetryContent] = useState<string | null>(null);
   const [failedRetryReason, setFailedRetryReason] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<ToastState | null>(null);
+  const [editingTransaction, setEditingTransaction] = useState<SerializedTransaction | null>(null);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [deletingTransactionId, setDeletingTransactionId] = useState<string | null>(null);
 
   const listRef = useRef<FlatList<StreamEntry> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -155,15 +283,29 @@ export default function HomeChatScreen() {
     };
   }, []);
 
-  const ShowToast = useCallback((message: string): void => {
+  const DismissToast = useCallback((): void => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToastState(null);
+  }, []);
+
+  const ShowToast = useCallback((message: string, options?: ShowToastOptions): void => {
     if (toastTimerRef.current) {
       clearTimeout(toastTimerRef.current);
     }
 
-    setToastMessage(message);
+    setToastState({
+      message,
+      actionLabel: options?.actionLabel,
+      onActionPress: options?.onActionPress,
+    });
+
     toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null);
-    }, TOAST_DURATION_MS);
+      setToastState(null);
+      toastTimerRef.current = null;
+    }, options?.durationMs ?? TOAST_DURATION_MS);
   }, []);
 
   const RunBootstrap = useCallback(async (): Promise<void> => {
@@ -363,10 +505,29 @@ export default function HomeChatScreen() {
       setMessagesState((previous) => {
         const baseItems =
           previous.sessionId === targetSessionBeforeSend ? previous.items : [];
-        const withoutOptimistic = baseItems.filter((item) => item.id !== optimisticId);
+        let syncedPrevious = baseItems.filter((item) => item.id !== optimisticId);
+
+        const assistantArtifacts = result.assistantMessage.queryResult;
+        if (assistantArtifacts?.deletedTransactionIds?.length) {
+          syncedPrevious = [
+            ...SetTransactionsDeletedInMessages(
+              syncedPrevious,
+              assistantArtifacts.deletedTransactionIds,
+              true,
+            ),
+          ];
+        }
+        if (assistantArtifacts?.transactions?.length) {
+          for (const touchedTransaction of assistantArtifacts.transactions) {
+            syncedPrevious = [
+              ...PatchTransactionInMessages(syncedPrevious, touchedTransaction),
+            ];
+          }
+        }
+
         return {
           sessionId: result.session.id,
-          items: [...withoutOptimistic, result.userMessage, result.assistantMessage],
+          items: [...syncedPrevious, result.userMessage, result.assistantMessage],
           nextCursor: previous.nextCursor,
           hasMore: previous.hasMore,
         };
@@ -400,6 +561,114 @@ export default function HomeChatScreen() {
       );
     } finally {
       setIsSending(false);
+    }
+  }
+
+  function HandleEditTransaction(transaction: SerializedTransaction): void {
+    setEditError(null);
+    setEditingTransaction(transaction);
+  }
+
+  async function HandleSaveTransactionEdit(
+    transactionId: string,
+    patch: PatchTransactionPayload,
+  ): Promise<void> {
+    if (!token || isSavingEdit) {
+      return;
+    }
+
+    setIsSavingEdit(true);
+    setEditError(null);
+
+    try {
+      const result = await UpdateTransactionRequest(token, transactionId, patch);
+      setMessagesState((previous) => ({
+        ...previous,
+        items: PatchTransactionInMessages(previous.items, result.transaction),
+      }));
+      UpdateWalletBalance(result.transaction.walletId, result.walletBalance);
+      setEditingTransaction(null);
+      void TriggerSuccessNotification();
+      ShowToast("Transaction updated.");
+    } catch (error: unknown) {
+      void TriggerWarningNotification();
+      if (error instanceof ApiRequestError && error.statusCode === 401) {
+        setEditingTransaction(null);
+        await SignOut();
+        return;
+      }
+
+      setEditError(
+        error instanceof Error ? error.message : "Unable to update transaction.",
+      );
+    } finally {
+      setIsSavingEdit(false);
+    }
+  }
+
+  async function HandleRestoreTransaction(transactionId: string): Promise<void> {
+    if (!token) {
+      return;
+    }
+
+    DismissToast();
+
+    try {
+      const result = await RestoreTransactionRequest(token, transactionId);
+      setMessagesState((previous) => ({
+        ...previous,
+        items: PatchTransactionInMessages(previous.items, result.transaction),
+      }));
+      UpdateWalletBalance(result.transaction.walletId, result.walletBalance);
+      void TriggerSuccessNotification();
+      ShowToast("Transaction restored.");
+    } catch (error: unknown) {
+      void TriggerWarningNotification();
+      if (error instanceof ApiRequestError && error.statusCode === 401) {
+        await SignOut();
+        return;
+      }
+
+      ShowToast(
+        error instanceof Error ? error.message : "Unable to restore transaction.",
+      );
+    }
+  }
+
+  async function HandleDeleteTransaction(transaction: SerializedTransaction): Promise<void> {
+    if (!token || deletingTransactionId !== null) {
+      return;
+    }
+
+    setDeletingTransactionId(transaction.id);
+
+    try {
+      const result = await DeleteTransactionRequest(token, transaction.id);
+      setMessagesState((previous) => ({
+        ...previous,
+        items: SetTransactionsDeletedInMessages(previous.items, [transaction.id], true),
+      }));
+      UpdateWalletBalance(transaction.walletId, result.walletBalance);
+      void TriggerSuccessNotification();
+      ShowToast(`Deleted "${transaction.note}".`, {
+        actionLabel: "Undo",
+        onActionPress: () => {
+          void HandleRestoreTransaction(transaction.id);
+        },
+        durationMs: TOAST_UNDO_DURATION_MS,
+      });
+    } catch (error: unknown) {
+      void TriggerWarningNotification();
+      if (error instanceof ApiRequestError && error.statusCode === 401) {
+        await SignOut();
+        return;
+      }
+
+      ShowToast(
+        error instanceof Error ? error.message : "Unable to delete transaction.",
+      );
+    } finally {
+      setDeletingTransactionId(null);
     }
   }
 
@@ -720,6 +989,13 @@ export default function HomeChatScreen() {
                 <AssistantMessageView
                   content={message.content}
                   createdAt={message.createdAt}
+                  queryResult={message.queryResult}
+                  isBalanceMasked={isBalanceMasked}
+                  deletingTransactionId={deletingTransactionId}
+                  onEditTransaction={HandleEditTransaction}
+                  onDeleteTransaction={(targetTransaction) => {
+                    void HandleDeleteTransaction(targetTransaction);
+                  }}
                 />
               );
             }}
@@ -791,8 +1067,24 @@ export default function HomeChatScreen() {
         ) : null}
       </KeyboardAvoidingView>
 
+      {editingTransaction ? (
+        <EditTransactionSheet
+          key={editingTransaction.id}
+          transaction={editingTransaction}
+          isSaving={isSavingEdit}
+          errorMessage={editError}
+          onClose={() => {
+            setEditingTransaction(null);
+            setEditError(null);
+          }}
+          onSave={HandleSaveTransactionEdit}
+        />
+      ) : null}
+
       <ToastBanner
-        message={toastMessage}
+        message={toastState?.message ?? null}
+        actionLabel={toastState?.actionLabel}
+        onActionPress={toastState?.onActionPress}
         bottomOffset={Math.max(insets.bottom, Space.sm) + 74}
       />
     </SafeAreaView>

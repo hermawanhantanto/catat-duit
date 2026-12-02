@@ -192,6 +192,38 @@ export function GetUserInitials(fullName: string): string {
   return `${firstInitial}${lastInitial}`.toUpperCase();
 }
 
+export function FormatShortDate(isoTimestamp: string): string {
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const monthName = SHORT_MONTHS[date.getMonth()] ?? "Jan";
+  return `${date.getDate()} ${monthName}`;
+}
+
+export function FormatShortDateRange(
+  dateFrom: string | null,
+  dateTo: string | null,
+): string | null {
+  const startLabel = dateFrom ? FormatShortDate(dateFrom) : "";
+  const endLabel = dateTo ? FormatShortDate(dateTo) : "";
+
+  if (startLabel && endLabel) {
+    return startLabel === endLabel ? startLabel : `${startLabel} - ${endLabel}`;
+  }
+
+  if (startLabel) {
+    return `From ${startLabel}`;
+  }
+
+  if (endLabel) {
+    return `Until ${endLabel}`;
+  }
+
+  return null;
+}
+
 export function GetWalletTypeLabel(type: WalletTypeValue): string {
   switch (type) {
     case "BANK":

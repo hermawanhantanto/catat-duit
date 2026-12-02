@@ -10,6 +10,12 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import {
+  type ChatMessageArtifacts,
+  type SerializedTransaction,
+} from "@/api/transaction.api";
+import { QuerySummaryCard } from "@/components/chat/QuerySummaryCard";
+import { TransactionLedgerCard } from "@/components/chat/TransactionLedgerCard";
 import { useAppTheme } from "@/hooks/use-theme";
 import { FontFamilies, Radius, Space, Typography } from "@/theme/tokens";
 import { FormatMessageTime } from "@/utils/format";
@@ -44,61 +50,121 @@ function ParseBoldSegments(line: string): readonly TextSegment[] {
 export interface AssistantMessageViewProps {
   readonly content: string;
   readonly createdAt: string;
+  readonly queryResult?: ChatMessageArtifacts | null;
+  readonly isBalanceMasked: boolean;
+  readonly deletingTransactionId: string | null;
+  readonly onEditTransaction: (transaction: SerializedTransaction) => void;
+  readonly onDeleteTransaction: (transaction: SerializedTransaction) => void;
 }
 
-export function AssistantMessageView({ content, createdAt }: AssistantMessageViewProps) {
+export function AssistantMessageView({
+  content,
+  createdAt,
+  queryResult,
+  isBalanceMasked,
+  deletingTransactionId,
+  onEditTransaction,
+  onDeleteTransaction,
+}: AssistantMessageViewProps) {
   const { colors } = useAppTheme();
   const lines = content
     .split("\n")
     .map((line) => line.trimEnd())
-    .filter((line, index, allLines) => line.length > 0 || (index > 0 && allLines[index - 1].length > 0));
+    .filter(
+      (line, index, allLines) =>
+        line.length > 0 || (index > 0 && allLines[index - 1].length > 0),
+    );
 
   const timeLabel = FormatMessageTime(createdAt);
+  const loggedTransactions = queryResult?.transactions ?? [];
+  const querySummary = queryResult?.summary;
+  const hasStructuredCards = loggedTransactions.length > 0 || querySummary !== undefined;
+  const isCompactLeadLine = hasStructuredCards && lines.length === 1;
 
   return (
     <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <View style={[styles.sparkleBadge, { backgroundColor: colors.accentSoft }]}>
-          <SparkleIcon size={12} color={colors.accent} weight="fill" />
-        </View>
-        <Text style={[Typography.label, { color: colors.inkSecondary }]}>CatatDuit</Text>
-        {timeLabel ? (
-          <Text style={[Typography.metaMono, { color: colors.inkMuted }]}>{timeLabel}</Text>
-        ) : null}
-      </View>
-
-      <View style={styles.bodyStack}>
-        {lines.map((rawLine, lineIndex) => {
-          if (rawLine.length === 0) {
-            return <View key={`spacer-${lineIndex}`} style={styles.paragraphGap} />;
-          }
-
-          const isBullet = /^[-*•]\s+/.test(rawLine);
-          const cleanLine = isBullet ? rawLine.replace(/^[-*•]\s+/, "") : rawLine;
-          const segments = ParseBoldSegments(cleanLine);
-
-          return (
-            <View
-              key={`line-${lineIndex}`}
-              style={isBullet ? styles.bulletRow : styles.plainLineRow}
-            >
-              {isBullet ? (
-                <Text style={[styles.bulletMarker, { color: colors.accent }]}>•</Text>
-              ) : null}
-              <Text style={[styles.replyText, { color: colors.inkPrimary }]}>
-                {segments.map((segment, segmentIndex) => (
-                  <Text
-                    key={`seg-${lineIndex}-${segmentIndex}`}
-                    style={segment.isBold ? styles.boldSpan : undefined}
-                  >
-                    {segment.text}
-                  </Text>
-                ))}
+      {isCompactLeadLine ? (
+        <View style={styles.compactLeadRow}>
+          <View style={[styles.sparkleBadge, { backgroundColor: colors.accentSoft }]}>
+            <SparkleIcon size={12} color={colors.accent} weight="fill" />
+          </View>
+          <Text style={[styles.compactLeadText, { color: colors.inkPrimary }]}>
+            {ParseBoldSegments(lines[0]).map((segment, segmentIndex) => (
+              <Text
+                key={`lead-${segmentIndex}`}
+                style={segment.isBold ? styles.boldSpan : undefined}
+              >
+                {segment.text}
               </Text>
+            ))}
+          </Text>
+        </View>
+      ) : (
+        <>
+          <View style={styles.headerRow}>
+            <View style={[styles.sparkleBadge, { backgroundColor: colors.accentSoft }]}>
+              <SparkleIcon size={12} color={colors.accent} weight="fill" />
             </View>
-          );
-        })}
-      </View>
+            <Text style={[Typography.label, { color: colors.inkSecondary }]}>CatatDuit</Text>
+            {timeLabel ? (
+              <Text style={[Typography.metaMono, { color: colors.inkMuted }]}>{timeLabel}</Text>
+            ) : null}
+          </View>
+
+          <View style={styles.bodyStack}>
+            {lines.map((rawLine, lineIndex) => {
+              if (rawLine.length === 0) {
+                return <View key={`spacer-${lineIndex}`} style={styles.paragraphGap} />;
+              }
+
+              const isBullet = /^[-*•]\s+/.test(rawLine);
+              const cleanLine = isBullet ? rawLine.replace(/^[-*•]\s+/, "") : rawLine;
+              const segments = ParseBoldSegments(cleanLine);
+
+              return (
+                <View
+                  key={`line-${lineIndex}`}
+                  style={isBullet ? styles.bulletRow : styles.plainLineRow}
+                >
+                  {isBullet ? (
+                    <Text style={[styles.bulletMarker, { color: colors.accent }]}>•</Text>
+                  ) : null}
+                  <Text style={[styles.replyText, { color: colors.inkPrimary }]}>
+                    {segments.map((segment, segmentIndex) => (
+                      <Text
+                        key={`seg-${lineIndex}-${segmentIndex}`}
+                        style={segment.isBold ? styles.boldSpan : undefined}
+                      >
+                        {segment.text}
+                      </Text>
+                    ))}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </>
+      )}
+
+      {loggedTransactions.length > 0 ? (
+        <View style={styles.cardStack}>
+          {loggedTransactions.map((transaction, cardIndex) => (
+            <TransactionLedgerCard
+              key={transaction.id}
+              transaction={transaction}
+              index={cardIndex}
+              isBalanceMasked={isBalanceMasked}
+              isDeleting={deletingTransactionId === transaction.id}
+              onEdit={onEditTransaction}
+              onDelete={onDeleteTransaction}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {querySummary ? (
+        <QuerySummaryCard summary={querySummary} isBalanceMasked={isBalanceMasked} />
+      ) : null}
     </View>
   );
 }
@@ -160,12 +226,24 @@ export function AssistantThinkingView() {
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    gap: Space.xs,
+    gap: 10,
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: Space.xs,
+  },
+  compactLeadRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.xs,
+  },
+  compactLeadText: {
+    flex: 1,
+    fontFamily: FontFamilies.regular,
+    fontSize: 14.5,
+    lineHeight: 21,
+    fontVariant: ["tabular-nums"],
   },
   sparkleBadge: {
     width: 24,
@@ -173,6 +251,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.control,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   bodyStack: {
     gap: 5,
@@ -205,6 +284,9 @@ const styles = StyleSheet.create({
   boldSpan: {
     fontFamily: FontFamilies.semiBold,
     fontVariant: ["tabular-nums"],
+  },
+  cardStack: {
+    gap: Space.xs,
   },
   thinkingRow: {
     flexDirection: "row",

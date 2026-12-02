@@ -1,5 +1,6 @@
 import * as zod from "zod";
 import { SendJsonRequest } from "@/api/client";
+import { chatMessageArtifactsSchema } from "@/api/transaction.api";
 
 export const chatRoleSchema = zod.enum(["USER", "ASSISTANT", "SYSTEM"]);
 export const chatInputModeSchema = zod.enum(["TEXT", "VOICE"]);
@@ -24,6 +25,7 @@ export const chatMessageItemSchema = zod.object({
   role: chatRoleSchema,
   inputMode: chatInputModeSchema,
   content: zod.string(),
+  queryResult: chatMessageArtifactsSchema.nullable().optional(),
   createdAt: zod.string().min(1),
 });
 
