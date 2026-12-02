@@ -2,7 +2,7 @@ import { type ModelMessage } from "ai";
 import { prisma } from "../../db/prisma.js";
 import { ChatInputMode, ChatRole } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/app-error.js";
-import { GenerateSessionTitle, RunFinanceAgent } from "./chat.agent.js";
+import { GenerateSessionTitle, RunFinanceAgent, StreamFinanceAgent } from "./chat.agent.js";
 import { HydrateMessageArtifacts, SerializeArtifactsToJson } from "./chat.artifact.js";
 import {
   type GetChatMessagesQuery,
@@ -10,10 +10,13 @@ import {
   type SendChatMessageInput,
 } from "./chat.schema.js";
 import {
+  type FinanceAgentOutput,
   type ListChatMessagesResult,
   type ListChatSessionsResult,
+  type PreparedChatTurn,
   type ResolvedSession,
   type SendChatMessageResult,
+  type StreamChatMessageCallbacks,
 } from "./chat.types.js";
 
 const RECENT_HISTORY_LIMIT = 10;
@@ -207,16 +210,15 @@ async function ResolveOrCreateSession(
   };
 }
 
-export async function SendChatMessage(
+async function PrepareChatTurn(
   userId: string,
   input: SendChatMessageInput,
-): Promise<SendChatMessageResult> {
-  const { session, isNewSession, walletName, walletType, walletBalance } =
-    await ResolveOrCreateSession(userId, input);
+): Promise<PreparedChatTurn> {
+  const resolvedSession = await ResolveOrCreateSession(userId, input);
 
   const userMessageRow = await prisma.chatMessage.create({
     data: {
-      sessionId: session.id,
+      sessionId: resolvedSession.session.id,
       role: ChatRole.USER,
       inputMode: ChatInputMode.TEXT,
       content: input.content,
@@ -233,7 +235,7 @@ export async function SendChatMessage(
 
   const recentMessages = await prisma.chatMessage.findMany({
     where: {
-      sessionId: session.id,
+      sessionId: resolvedSession.session.id,
       deletedAt: null,
       role: {
         in: [ChatRole.USER, ChatRole.ASSISTANT],
@@ -252,21 +254,19 @@ export async function SendChatMessage(
     content: message.content,
   }));
 
-  const [agentOutput, generatedTitle] = await Promise.all([
-    RunFinanceAgent({
-      userId,
-      walletId: session.walletId,
-      walletName,
-      walletType,
-      sourceMessageId: userMessageRow.id,
-      walletBalance,
-      currentDatetime: input.clientDatetime ?? new Date().toISOString(),
-      messages: conversationHistory,
-    }),
-    
-    isNewSession ? GenerateSessionTitle(input.content) : Promise.resolve(null),
-  ]);
+  return {
+    resolvedSession,
+    userMessageRow,
+    conversationHistory,
+  };
+}
 
+async function FinalizeChatTurn(
+  prepared: PreparedChatTurn,
+  agentOutput: FinanceAgentOutput,
+  generatedTitle: string | null,
+): Promise<SendChatMessageResult> {
+  const { session } = prepared.resolvedSession;
   const jsonArtifacts = SerializeArtifactsToJson(agentOutput.artifacts);
 
   const [assistantMessageRow, updatedSession, latestWallet] = await Promise.all([
@@ -312,7 +312,7 @@ export async function SendChatMessage(
   return {
     session: updatedSession,
     userMessage: {
-      ...userMessageRow,
+      ...prepared.userMessageRow,
       queryResult: null,
     },
     assistantMessage: {
@@ -321,4 +321,67 @@ export async function SendChatMessage(
     },
     walletBalance: Number(latestWallet.balance),
   };
+}
+
+export async function SendChatMessage(
+  userId: string,
+  input: SendChatMessageInput,
+): Promise<SendChatMessageResult> {
+  const prepared = await PrepareChatTurn(userId, input);
+  const { session, isNewSession, walletName, walletType, walletBalance } = prepared.resolvedSession;
+
+  const [agentOutput, generatedTitle] = await Promise.all([
+    RunFinanceAgent({
+      userId,
+      walletId: session.walletId,
+      walletName,
+      walletType,
+      sourceMessageId: prepared.userMessageRow.id,
+      walletBalance,
+      currentDatetime: input.clientDatetime ?? new Date().toISOString(),
+      messages: prepared.conversationHistory,
+    }),
+    isNewSession ? GenerateSessionTitle(input.content) : Promise.resolve(null),
+  ]);
+
+  return FinalizeChatTurn(prepared, agentOutput, generatedTitle);
+}
+
+export async function StreamChatMessage(
+  userId: string,
+  input: SendChatMessageInput,
+  callbacks: StreamChatMessageCallbacks,
+  abortSignal: AbortSignal,
+): Promise<SendChatMessageResult | null> {
+  const prepared = await PrepareChatTurn(userId, input);
+  callbacks.onReady();
+
+  const { session, isNewSession, walletName, walletType, walletBalance } = prepared.resolvedSession;
+
+  const [agentOutput, generatedTitle] = await Promise.all([
+    StreamFinanceAgent(
+      {
+        userId,
+        walletId: session.walletId,
+        walletName,
+        walletType,
+        sourceMessageId: prepared.userMessageRow.id,
+        walletBalance,
+        currentDatetime: input.clientDatetime ?? new Date().toISOString(),
+        messages: prepared.conversationHistory,
+      },
+      {
+        onStatus: callbacks.onStatus,
+        onTextDelta: callbacks.onTextDelta,
+      },
+      abortSignal,
+    ),
+    isNewSession ? GenerateSessionTitle(input.content) : Promise.resolve(null),
+  ]);
+
+  if (abortSignal.aborted) {
+    return null;
+  }
+
+  return FinalizeChatTurn(prepared, agentOutput, generatedTitle);
 }

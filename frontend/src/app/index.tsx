@@ -5,6 +5,7 @@ import {
   NotePencilIcon,
   PlusIcon,
   SidebarSimpleIcon,
+  StopIcon,
   WifiSlashIcon,
 } from "phosphor-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +23,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   FetchChatMessages,
-  SendChatMessageRequest,
+  StreamChatMessageRequest,
   type ChatMessageItem,
 } from "@/api/chat.api";
 import { ApiRequestError } from "@/api/client";
@@ -184,14 +185,23 @@ function SetTransactionsDeletedInMessages(
   });
 }
 
+const BOTTOM_STICK_THRESHOLD_PX = 80;
+const SCROLL_UP_DETECT_PX = 12;
+
+interface StreamingProgressState {
+  readonly statusLabel: string;
+  readonly text: string;
+}
+
 type StreamEntry =
   | { readonly kind: "divider"; readonly id: string; readonly label: string }
   | { readonly kind: "message"; readonly id: string; readonly message: ChatMessageItem }
-  | { readonly kind: "thinking"; readonly id: string };
+  | { readonly kind: "thinking"; readonly id: string; readonly statusLabel: string }
+  | { readonly kind: "streaming"; readonly id: string; readonly content: string };
 
 function BuildStreamEntries(
   messages: readonly ChatMessageItem[],
-  isSending: boolean,
+  streamingState: StreamingProgressState | null,
 ): readonly StreamEntry[] {
   const entries: StreamEntry[] = [];
   let lastDividerLabel = "";
@@ -201,7 +211,7 @@ function BuildStreamEntries(
     if (dividerLabel !== lastDividerLabel) {
       entries.push({
         kind: "divider",
-        id: `divider-${dividerLabel}-${message.id}`,
+        id: `divider-${dividerLabel}`,
         label: dividerLabel,
       });
       lastDividerLabel = dividerLabel;
@@ -214,11 +224,20 @@ function BuildStreamEntries(
     });
   }
 
-  if (isSending) {
-    entries.push({
-      kind: "thinking",
-      id: "assistant-thinking",
-    });
+  if (streamingState !== null) {
+    if (streamingState.text.length > 0) {
+      entries.push({
+        kind: "streaming",
+        id: "assistant-streaming",
+        content: streamingState.text,
+      });
+    } else {
+      entries.push({
+        kind: "thinking",
+        id: "assistant-thinking",
+        statusLabel: streamingState.statusLabel,
+      });
+    }
   }
 
   return entries;
@@ -262,7 +281,7 @@ export default function HomeChatScreen() {
     hasMore: false,
   });
   const [isLoadingEarlier, setIsLoadingEarlier] = useState(false);
-  const [isSending, setIsSending] = useState(false);
+  const [streamingState, setStreamingState] = useState<StreamingProgressState | null>(null);
   const [draftText, setDraftText] = useState("");
   const [failedRetryContent, setFailedRetryContent] = useState<string | null>(null);
   const [failedRetryReason, setFailedRetryReason] = useState<string | null>(null);
@@ -274,12 +293,32 @@ export default function HomeChatScreen() {
 
   const listRef = useRef<FlatList<StreamEntry> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const streamAbortControllerRef = useRef<AbortController | null>(null);
+  const shouldStickToBottomRef = useRef<boolean>(true);
+  const lastScrollOffsetYRef = useRef<number>(0);
+  const lastContentHeightRef = useRef<number>(0);
+  const viewportHeightRef = useRef<number>(0);
+
+  const isSending = streamingState !== null;
+
+  const ScrollListToBottom = useCallback((animated: boolean): void => {
+    const measuredHeight = lastContentHeightRef.current;
+    const viewportHeight = viewportHeightRef.current;
+    if (measuredHeight > 0 && viewportHeight > 0) {
+      const targetOffset = Math.max(0, measuredHeight - viewportHeight);
+      listRef.current?.scrollToOffset({ offset: targetOffset, animated });
+      return;
+    }
+
+    listRef.current?.scrollToEnd({ animated });
+  }, []);
 
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
       }
+      streamAbortControllerRef.current?.abort();
     };
   }, []);
 
@@ -353,6 +392,9 @@ export default function HomeChatScreen() {
 
         // WHY: Backend returns messages newest-first for cursor pagination; reverse for chronological display
         const chronological = [...result.messages].reverse();
+        shouldStickToBottomRef.current = true;
+        lastScrollOffsetYRef.current = 0;
+        lastContentHeightRef.current = 0;
         setMessagesState({
           sessionId: activeSessionId,
           items: chronological,
@@ -419,6 +461,7 @@ export default function HomeChatScreen() {
       return;
     }
 
+    shouldStickToBottomRef.current = false;
     setIsLoadingEarlier(true);
     try {
       const result = await FetchChatMessages({
@@ -455,6 +498,11 @@ export default function HomeChatScreen() {
     }
   }
 
+  function HandleStopStreaming(): void {
+    void TriggerLightImpact();
+    streamAbortControllerRef.current?.abort();
+  }
+
   async function SubmitMessageContent(rawContent: string): Promise<void> {
     const trimmed = rawContent.trim();
     if (!trimmed || !token || !activeWallet || isSending) {
@@ -462,10 +510,14 @@ export default function HomeChatScreen() {
     }
 
     void TriggerLightImpact();
+    shouldStickToBottomRef.current = true;
     setDraftText("");
     setFailedRetryContent(null);
     setFailedRetryReason(null);
-    setIsSending(true);
+    setStreamingState({ statusLabel: "Thinking...", text: "" });
+
+    const abortController = new AbortController();
+    streamAbortControllerRef.current = abortController;
 
     const optimisticId = `optimistic-${Date.now()}`;
     const optimisticMessage: ChatMessageItem = {
@@ -490,17 +542,41 @@ export default function HomeChatScreen() {
     }));
 
     requestAnimationFrame(() => {
-      listRef.current?.scrollToEnd({ animated: true });
+      if (shouldStickToBottomRef.current) {
+        ScrollListToBottom(false);
+      }
     });
 
     try {
-      const result = await SendChatMessageRequest({
+      const result = await StreamChatMessageRequest({
         token,
         sessionId: activeSessionId ?? undefined,
         walletId: activeSessionId ? undefined : activeWallet.id,
         content: trimmed,
         clientDatetime: FormatLocalIsoDatetime(),
+        signal: abortController.signal,
+        onStatus: (label) => {
+          setStreamingState((current) =>
+            current ? { ...current, statusLabel: label } : { statusLabel: label, text: "" },
+          );
+        },
+        onTextDelta: (deltaText) => {
+          setStreamingState((current) => ({
+            statusLabel: current?.statusLabel ?? "Responding...",
+            text: `${current?.text ?? ""}${deltaText}`,
+          }));
+        },
       });
+
+      if (!result) {
+        setMessagesState((previous) => ({
+          ...previous,
+          items: previous.items.filter((item) => item.id !== optimisticId),
+        }));
+        setDraftText(trimmed);
+        ShowToast("Generation stopped.");
+        return;
+      }
 
       setMessagesState((previous) => {
         const baseItems =
@@ -533,12 +609,15 @@ export default function HomeChatScreen() {
         };
       });
 
+      shouldStickToBottomRef.current = true;
       UpdateWalletBalance(result.session.walletId, result.walletBalance);
       UpsertSession(result.session);
       void TriggerSuccessNotification();
 
       requestAnimationFrame(() => {
-        listRef.current?.scrollToEnd({ animated: true });
+        if (shouldStickToBottomRef.current) {
+          ScrollListToBottom(false);
+        }
       });
     } catch (error: unknown) {
       void TriggerWarningNotification();
@@ -560,7 +639,10 @@ export default function HomeChatScreen() {
           : "No connection. Draft preserved.",
       );
     } finally {
-      setIsSending(false);
+      if (streamAbortControllerRef.current === abortController) {
+        streamAbortControllerRef.current = null;
+      }
+      setStreamingState(null);
     }
   }
 
@@ -673,6 +755,9 @@ export default function HomeChatScreen() {
   }
 
   function HandleStartNewChat(): void {
+    shouldStickToBottomRef.current = true;
+    lastScrollOffsetYRef.current = 0;
+    lastContentHeightRef.current = 0;
     setFailedRetryContent(null);
     setFailedRetryReason(null);
     setDraftText("");
@@ -702,7 +787,7 @@ export default function HomeChatScreen() {
     );
   }
 
-  const streamEntries = BuildStreamEntries(visibleMessages, isSending);
+  const streamEntries = BuildStreamEntries(visibleMessages, streamingState);
   const hasDraft = draftText.trim().length > 0;
 
   return (
@@ -921,6 +1006,38 @@ export default function HomeChatScreen() {
             contentContainerStyle={styles.messageListContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={(scrollEvent) => {
+              const offsetY = scrollEvent.nativeEvent.contentOffset.y;
+              const viewportHeight = scrollEvent.nativeEvent.layoutMeasurement.height;
+              const contentHeight = scrollEvent.nativeEvent.contentSize.height;
+              const distanceFromBottom = contentHeight - (offsetY + viewportHeight);
+
+              if (
+                offsetY < lastScrollOffsetYRef.current - SCROLL_UP_DETECT_PX &&
+                distanceFromBottom > BOTTOM_STICK_THRESHOLD_PX
+              ) {
+                shouldStickToBottomRef.current = false;
+              } else if (distanceFromBottom <= BOTTOM_STICK_THRESHOLD_PX) {
+                shouldStickToBottomRef.current = true;
+              }
+
+              lastScrollOffsetYRef.current = offsetY;
+            }}
+            onContentSizeChange={(contentWidth, contentHeight) => {
+              if (contentWidth >= 0 && contentHeight > 0) {
+                lastContentHeightRef.current = contentHeight;
+                if (shouldStickToBottomRef.current) {
+                  ScrollListToBottom(false);
+                }
+              }
+            }}
+            onLayout={(layoutEvent) => {
+              viewportHeightRef.current = layoutEvent.nativeEvent.layout.height;
+              if (shouldStickToBottomRef.current && lastContentHeightRef.current > 0) {
+                ScrollListToBottom(false);
+              }
+            }}
             ListHeaderComponent={
               messagesHasMore ? (
                 <View style={styles.loadEarlierWrap}>
@@ -960,7 +1077,18 @@ export default function HomeChatScreen() {
               }
 
               if (item.kind === "thinking") {
-                return <AssistantThinkingView />;
+                return <AssistantThinkingView statusLabel={item.statusLabel} />;
+              }
+
+              if (item.kind === "streaming") {
+                return (
+                  <AssistantMessageView
+                    content={item.content}
+                    createdAt=""
+                    isStreaming
+                    isBalanceMasked={isBalanceMasked}
+                  />
+                );
               }
 
               const { message } = item;
@@ -1040,27 +1168,44 @@ export default function HomeChatScreen() {
                   ]}
                 />
 
-                <Pressable
-                  onPress={() => {
-                    void SubmitMessageContent(draftText);
-                  }}
-                  disabled={!hasDraft || isSending}
-                  accessibilityRole="button"
-                  accessibilityLabel="Send message"
-                  style={({ pressed }) => [
-                    styles.composerCircleBtn,
-                    {
-                      backgroundColor: hasDraft ? colors.inkPrimary : colors.surfaceInset,
-                      opacity: isSending ? 0.55 : pressed && hasDraft ? 0.88 : 1,
-                    },
-                  ]}
-                >
-                  <ArrowUpIcon
-                    size={18}
-                    color={hasDraft ? colors.onPrimary : colors.inkMuted}
-                    weight="regular"
-                  />
-                </Pressable>
+                {isSending ? (
+                  <Pressable
+                    onPress={HandleStopStreaming}
+                    accessibilityRole="button"
+                    accessibilityLabel="Stop generating"
+                    style={({ pressed }) => [
+                      styles.composerCircleBtn,
+                      {
+                        backgroundColor: colors.inkPrimary,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    <StopIcon size={16} color={colors.onPrimary} weight="fill" />
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={() => {
+                      void SubmitMessageContent(draftText);
+                    }}
+                    disabled={!hasDraft}
+                    accessibilityRole="button"
+                    accessibilityLabel="Send message"
+                    style={({ pressed }) => [
+                      styles.composerCircleBtn,
+                      {
+                        backgroundColor: hasDraft ? colors.inkPrimary : colors.surfaceInset,
+                        opacity: pressed && hasDraft ? 0.88 : 1,
+                      },
+                    ]}
+                  >
+                    <ArrowUpIcon
+                      size={18}
+                      color={hasDraft ? colors.onPrimary : colors.inkMuted}
+                      weight="regular"
+                    />
+                  </Pressable>
+                )}
               </View>
             </View>
           </View>

@@ -106,3 +106,20 @@ export interface FinanceAgentOutput {
   replyText: string;
   artifacts: ChatMessageArtifacts | null;
 }
+
+export interface StreamFinanceAgentCallbacks {
+  onStatus: (label: string) => void;
+  onTextDelta: (text: string) => void;
+}
+
+export interface PreparedChatTurn {
+  resolvedSession: ResolvedSession;
+  userMessageRow: Omit<ChatMessageItem, "queryResult">;
+  conversationHistory: ModelMessage[];
+}
+
+export interface StreamChatMessageCallbacks {
+  onReady: () => void;
+  onStatus: (label: string) => void;
+  onTextDelta: (text: string) => void;
+}

@@ -51,18 +51,20 @@ export interface AssistantMessageViewProps {
   readonly content: string;
   readonly createdAt: string;
   readonly queryResult?: ChatMessageArtifacts | null;
+  readonly isStreaming?: boolean;
   readonly isBalanceMasked: boolean;
-  readonly deletingTransactionId: string | null;
-  readonly onEditTransaction: (transaction: SerializedTransaction) => void;
-  readonly onDeleteTransaction: (transaction: SerializedTransaction) => void;
+  readonly deletingTransactionId?: string | null;
+  readonly onEditTransaction?: (transaction: SerializedTransaction) => void;
+  readonly onDeleteTransaction?: (transaction: SerializedTransaction) => void;
 }
 
 export function AssistantMessageView({
   content,
   createdAt,
   queryResult,
+  isStreaming = false,
   isBalanceMasked,
-  deletingTransactionId,
+  deletingTransactionId = null,
   onEditTransaction,
   onDeleteTransaction,
 }: AssistantMessageViewProps) {
@@ -79,7 +81,11 @@ export function AssistantMessageView({
   const loggedTransactions = queryResult?.transactions ?? [];
   const querySummary = queryResult?.summary;
   const hasStructuredCards = loggedTransactions.length > 0 || querySummary !== undefined;
-  const isCompactLeadLine = hasStructuredCards && lines.length === 1;
+  const isCompactLeadLine = !isStreaming && hasStructuredCards && lines.length === 1;
+  const lastNonEmptyLineIndex = lines.reduce(
+    (lastIndex, line, index) => (line.length > 0 ? index : lastIndex),
+    -1,
+  );
 
   return (
     <View style={styles.container}>
@@ -106,7 +112,9 @@ export function AssistantMessageView({
               <SparkleIcon size={12} color={colors.accent} weight="fill" />
             </View>
             <Text style={[Typography.label, { color: colors.inkSecondary }]}>CatatDuit</Text>
-            {timeLabel ? (
+            {isStreaming ? (
+              <PulsingDot delayMs={0} color={colors.accent} />
+            ) : timeLabel ? (
               <Text style={[Typography.metaMono, { color: colors.inkMuted }]}>{timeLabel}</Text>
             ) : null}
           </View>
@@ -120,6 +128,7 @@ export function AssistantMessageView({
               const isBullet = /^[-*•]\s+/.test(rawLine);
               const cleanLine = isBullet ? rawLine.replace(/^[-*•]\s+/, "") : rawLine;
               const segments = ParseBoldSegments(cleanLine);
+              const showCursor = isStreaming && lineIndex === lastNonEmptyLineIndex;
 
               return (
                 <View
@@ -138,6 +147,9 @@ export function AssistantMessageView({
                         {segment.text}
                       </Text>
                     ))}
+                    {showCursor ? (
+                      <Text style={{ color: colors.accent }}>{" ▍"}</Text>
+                    ) : null}
                   </Text>
                 </View>
               );
@@ -146,7 +158,7 @@ export function AssistantMessageView({
         </>
       )}
 
-      {loggedTransactions.length > 0 ? (
+      {loggedTransactions.length > 0 && onEditTransaction && onDeleteTransaction ? (
         <View style={styles.cardStack}>
           {loggedTransactions.map((transaction, cardIndex) => (
             <TransactionLedgerCard
@@ -201,7 +213,13 @@ function PulsingDot({ delayMs, color }: { readonly delayMs: number; readonly col
   return <Animated.View style={[styles.thinkingDot, { backgroundColor: color }, animatedStyle]} />;
 }
 
-export function AssistantThinkingView() {
+export interface AssistantThinkingViewProps {
+  readonly statusLabel?: string;
+}
+
+export function AssistantThinkingView({
+  statusLabel = "Thinking...",
+}: AssistantThinkingViewProps) {
   const { colors } = useAppTheme();
 
   return (
@@ -217,7 +235,7 @@ export function AssistantThinkingView() {
         <PulsingDot delayMs={0} color={colors.accent} />
         <PulsingDot delayMs={140} color={colors.accent} />
         <PulsingDot delayMs={280} color={colors.accent} />
-        <Text style={[Typography.caption, { color: colors.inkMuted }]}>Processing...</Text>
+        <Text style={[Typography.caption, { color: colors.inkMuted }]}>{statusLabel}</Text>
       </View>
     </View>
   );

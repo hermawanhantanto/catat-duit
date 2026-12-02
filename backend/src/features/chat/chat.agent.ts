@@ -1,10 +1,11 @@
-import { generateText, isStepCount } from "ai";
+import { generateText, isStepCount, streamText, type ToolSet } from "ai";
 import { GetAiModel } from "../../config/ai.js";
 import { BuildFinalArtifacts } from "./chat.artifact.js";
 import {
   type ArtifactCollector,
   type FinanceAgentOutput,
   type FinanceAgentParams,
+  type StreamFinanceAgentCallbacks,
 } from "./chat.types.js";
 import { CreateDeleteTransactionTool } from "./tools/delete-transaction.tool.js";
 import { CreateInsertTransactionsTool } from "./tools/insert-transactions.tool.js";
@@ -15,6 +16,15 @@ import { CreateUpdateTransactionTool } from "./tools/update-transaction.tool.js"
 const MAX_AGENT_STEPS = 5;
 const MAX_TITLE_OUTPUT_TOKENS = 24;
 const MAX_SESSION_TITLE_LENGTH = 60;
+const FALLBACK_REPLY_TEXT =
+  "Maaf, saya belum bisa memproses permintaan tersebut. Bisa diulangi dengan lebih jelas?";
+
+const TOOL_STATUS_LABELS: Record<string, string> = {
+  insertTransactions: "Logging transactions...",
+  queryTransactions: "Checking your transactions...",
+  updateTransaction: "Updating transaction...",
+  deleteTransaction: "Deleting transaction...",
+};
 
 function BuildFallbackSessionTitle(content: string): string {
   const normalized = content.replace(/\s+/g, " ").trim();
@@ -74,13 +84,15 @@ function BuildSystemPrompt(
   ].join("\n");
 }
 
-export async function RunFinanceAgent(params: FinanceAgentParams): Promise<FinanceAgentOutput> {
-  const collector: ArtifactCollector = {
+function CreateEmptyCollector(): ArtifactCollector {
+  return {
     loggedTransactions: [],
     deletedTransactionIds: [],
     querySummary: null,
   };
+}
 
+function CreateAgentTools(params: FinanceAgentParams, collector: ArtifactCollector): ToolSet {
   const toolContext: TransactionToolContext = {
     userId: params.userId,
     walletId: params.walletId,
@@ -90,6 +102,17 @@ export async function RunFinanceAgent(params: FinanceAgentParams): Promise<Finan
     collector,
   };
 
+  return {
+    insertTransactions: CreateInsertTransactionsTool(toolContext),
+    queryTransactions: CreateQueryTransactionsTool(toolContext),
+    updateTransaction: CreateUpdateTransactionTool(toolContext),
+    deleteTransaction: CreateDeleteTransactionTool(toolContext),
+  };
+}
+
+export async function RunFinanceAgent(params: FinanceAgentParams): Promise<FinanceAgentOutput> {
+  const collector = CreateEmptyCollector();
+
   const result = await generateText({
     model: GetAiModel(),
     instructions: BuildSystemPrompt(
@@ -98,22 +121,75 @@ export async function RunFinanceAgent(params: FinanceAgentParams): Promise<Finan
       params.currentDatetime,
     ),
     messages: params.messages,
-    tools: {
-      insertTransactions: CreateInsertTransactionsTool(toolContext),
-      queryTransactions: CreateQueryTransactionsTool(toolContext),
-      updateTransaction: CreateUpdateTransactionTool(toolContext),
-      deleteTransaction: CreateDeleteTransactionTool(toolContext),
-    },
+    tools: CreateAgentTools(params, collector),
     stopWhen: isStepCount(MAX_AGENT_STEPS),
   });
 
   const replyText = result.text.trim();
 
   return {
-    replyText:
-      replyText.length > 0
-        ? replyText
-        : "Maaf, saya belum bisa memproses permintaan tersebut. Bisa diulangi dengan lebih jelas?",
+    replyText: replyText.length > 0 ? replyText : FALLBACK_REPLY_TEXT,
+    artifacts: BuildFinalArtifacts(collector),
+  };
+}
+
+export async function StreamFinanceAgent(
+  params: FinanceAgentParams,
+  callbacks: StreamFinanceAgentCallbacks,
+  abortSignal?: AbortSignal,
+): Promise<FinanceAgentOutput> {
+  const collector = CreateEmptyCollector();
+
+  const result = streamText({
+    model: GetAiModel(),
+    instructions: BuildSystemPrompt(
+      params.walletName,
+      params.walletBalance,
+      params.currentDatetime,
+    ),
+    messages: params.messages,
+    tools: CreateAgentTools(params, collector),
+    stopWhen: isStepCount(MAX_AGENT_STEPS),
+    abortSignal,
+  });
+
+  let accumulatedText = "";
+
+  for await (const part of result.stream) {
+    switch (part.type) {
+      case "reasoning-start": {
+        callbacks.onStatus("Thinking...");
+        break;
+      }
+      case "tool-call": {
+        const statusLabel = TOOL_STATUS_LABELS[part.toolName] ?? "Processing...";
+        callbacks.onStatus(statusLabel);
+        break;
+      }
+      case "text-delta": {
+        accumulatedText += part.text;
+        callbacks.onTextDelta(part.text);
+        break;
+      }
+      case "error": {
+        throw part.error instanceof Error
+          ? part.error
+          : new Error("Failed to stream assistant response.");
+      }
+      case "tool-error": {
+        throw part.error instanceof Error
+          ? part.error
+          : new Error("Failed to execute transaction tool.");
+      }
+      default:
+        break;
+    }
+  }
+
+  const replyText = accumulatedText.trim();
+
+  return {
+    replyText: replyText.length > 0 ? replyText : FALLBACK_REPLY_TEXT,
     artifacts: BuildFinalArtifacts(collector),
   };
 }
