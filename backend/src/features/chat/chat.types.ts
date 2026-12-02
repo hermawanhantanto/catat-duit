@@ -104,6 +104,7 @@ export interface FinanceAgentParams {
   walletBalance: number;
   currentDatetime: string;
   messages: ModelMessage[];
+  hasImage?: boolean;
 }
 
 export interface FinanceAgentOutput {

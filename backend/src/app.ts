@@ -22,16 +22,17 @@ app.set("json replacer", (key: string, value: unknown): unknown =>
 );
 app.use(helmet());
 app.use(cors());
-app.use(express.json({ limit: "100kb" }));
-app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(RequestLoggerMiddleware);
 app.use(globalRateLimiter);
+// WHY: Only chat message routes accept inline ephemeral invoice images (up to 6MB base64 JSON); keep all other routes at 100kb
+app.use("/api/chat/messages", express.json({ limit: "6mb" }), chatRateLimiter);
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 app.use("/health", healthRouter);
 app.use("/api/auth", authRateLimiter, authRouter);
 app.use("/api/wallets", walletRouter);
 app.use("/api/transactions", transactionRouter);
-app.use("/api/chat/messages", chatRateLimiter);
 app.use("/api/chat", chatRouter);
 
 app.use(NotFoundMiddleware);

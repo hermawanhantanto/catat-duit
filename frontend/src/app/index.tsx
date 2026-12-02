@@ -1,12 +1,16 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import {
   ArrowUpIcon,
+  CameraIcon,
   CaretDownIcon,
   NotePencilIcon,
   PlusIcon,
+  ReceiptIcon,
   SidebarSimpleIcon,
   StopIcon,
   WifiSlashIcon,
+  XIcon,
 } from "phosphor-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -39,6 +43,7 @@ import {
   AssistantThinkingView,
 } from "@/components/chat/AssistantMessageView";
 import { EditTransactionSheet } from "@/components/chat/EditTransactionSheet";
+import { InvoiceSourceSheet } from "@/components/chat/InvoiceSourceSheet";
 import { LoadingSyncView } from "@/components/LoadingSyncView";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { PrimaryButton } from "@/components/ui/Button";
@@ -59,6 +64,12 @@ import {
   TriggerSuccessNotification,
   TriggerWarningNotification,
 } from "@/utils/haptics";
+import {
+  ParseInvoiceMessageContent,
+  PickInvoiceImage,
+  type InvoiceImageSource,
+  type PreparedInvoiceImage,
+} from "@/utils/invoice-image";
 
 const STARTER_PROMPTS = [
   "Beli kopi susu 25rb",
@@ -80,6 +91,11 @@ interface ShowToastOptions {
   readonly actionLabel?: string;
   readonly onActionPress?: () => void;
   readonly durationMs?: number;
+}
+
+interface FailedRetryPayload {
+  readonly content: string;
+  readonly image: PreparedInvoiceImage | null;
 }
 
 function PatchTransactionInMessages(
@@ -284,7 +300,10 @@ export default function HomeChatScreen() {
   const [isLoadingEarlier, setIsLoadingEarlier] = useState(false);
   const [streamingState, setStreamingState] = useState<StreamingProgressState | null>(null);
   const [draftText, setDraftText] = useState("");
-  const [failedRetryContent, setFailedRetryContent] = useState<string | null>(null);
+  const [pendingInvoiceImage, setPendingInvoiceImage] = useState<PreparedInvoiceImage | null>(null);
+  const [isPreparingImage, setIsPreparingImage] = useState(false);
+  const [isSourceSheetOpen, setIsSourceSheetOpen] = useState(false);
+  const [failedRetryPayload, setFailedRetryPayload] = useState<FailedRetryPayload | null>(null);
   const [failedRetryReason, setFailedRetryReason] = useState<string | null>(null);
   const [toastState, setToastState] = useState<ToastState | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<SerializedTransaction | null>(null);
@@ -504,21 +523,78 @@ export default function HomeChatScreen() {
     streamAbortControllerRef.current?.abort();
   }
 
-  async function SubmitMessageContent(rawContent: string): Promise<void> {
+  function HandleOpenInvoicePicker(): void {
+    if (isSending || isPreparingImage) {
+      return;
+    }
+
+    void TriggerLightImpact();
+    setIsSourceSheetOpen(true);
+  }
+
+  async function HandleSelectInvoiceSource(source: InvoiceImageSource): Promise<void> {
+    setIsSourceSheetOpen(false);
+    if (isSending || isPreparingImage) {
+      return;
+    }
+
+    setIsPreparingImage(true);
+    try {
+      const prepared = await PickInvoiceImage(source);
+      if (!prepared) {
+        return;
+      }
+
+      void TriggerLightImpact();
+      setPendingInvoiceImage(prepared);
+      setFailedRetryPayload(null);
+      setFailedRetryReason(null);
+    } catch (error: unknown) {
+      void TriggerWarningNotification();
+      const message =
+        error instanceof Error ? error.message : "Unable to load invoice image.";
+      ShowToast(message);
+    } finally {
+      setIsPreparingImage(false);
+    }
+  }
+
+  function HandleRemovePendingInvoice(): void {
+    void TriggerLightImpact();
+    setPendingInvoiceImage(null);
+  }
+
+  async function SubmitMessageContent(
+    rawContent: string,
+    overrideImage?: PreparedInvoiceImage | null,
+  ): Promise<void> {
     const trimmed = rawContent.trim();
-    if (!trimmed || !token || !activeWallet || isSending) {
+    const attachedImage =
+      overrideImage !== undefined ? overrideImage : pendingInvoiceImage;
+
+    if ((!trimmed && !attachedImage) || !token || !activeWallet || isSending || isPreparingImage) {
       return;
     }
 
     void TriggerLightImpact();
     shouldStickToBottomRef.current = true;
     setDraftText("");
-    setFailedRetryContent(null);
+    setPendingInvoiceImage(null);
+    setFailedRetryPayload(null);
     setFailedRetryReason(null);
-    setStreamingState({ statusLabel: "Thinking...", text: "" });
+    setStreamingState({
+      statusLabel: attachedImage ? "Reading invoice..." : "Thinking...",
+      text: "",
+    });
 
     const abortController = new AbortController();
     streamAbortControllerRef.current = abortController;
+
+    const optimisticContent = attachedImage
+      ? trimmed.length > 0
+        ? `[Invoice] ${trimmed}`
+        : "[Invoice]"
+      : trimmed;
 
     const optimisticId = `optimistic-${Date.now()}`;
     const optimisticMessage: ChatMessageItem = {
@@ -526,7 +602,7 @@ export default function HomeChatScreen() {
       sessionId: activeSessionId ?? "pending-session",
       role: "USER",
       inputMode: "TEXT",
-      content: trimmed,
+      content: optimisticContent,
       createdAt: new Date().toISOString(),
     };
 
@@ -554,6 +630,12 @@ export default function HomeChatScreen() {
         sessionId: activeSessionId ?? undefined,
         walletId: activeSessionId ? undefined : activeWallet.id,
         content: trimmed,
+        image: attachedImage
+          ? {
+              base64: attachedImage.base64,
+              mediaType: attachedImage.mediaType,
+            }
+          : undefined,
         clientDatetime: FormatLocalIsoDatetime(),
         signal: abortController.signal,
         onStatus: (label) => {
@@ -575,6 +657,7 @@ export default function HomeChatScreen() {
           items: previous.items.filter((item) => item.id !== optimisticId),
         }));
         setDraftText(trimmed);
+        setPendingInvoiceImage(attachedImage);
         ShowToast("Generation stopped.");
         return;
       }
@@ -639,7 +722,8 @@ export default function HomeChatScreen() {
       }
 
       setDraftText(trimmed);
-      setFailedRetryContent(trimmed);
+      setPendingInvoiceImage(attachedImage);
+      setFailedRetryPayload({ content: trimmed, image: attachedImage });
       setFailedRetryReason(
         error instanceof Error
           ? error.message
@@ -765,9 +849,10 @@ export default function HomeChatScreen() {
     shouldStickToBottomRef.current = true;
     lastScrollOffsetYRef.current = 0;
     lastContentHeightRef.current = 0;
-    setFailedRetryContent(null);
+    setFailedRetryPayload(null);
     setFailedRetryReason(null);
     setDraftText("");
+    setPendingInvoiceImage(null);
     setMessagesState({
       sessionId: null,
       items: [],
@@ -795,7 +880,7 @@ export default function HomeChatScreen() {
   }
 
   const streamEntries = BuildStreamEntries(visibleMessages, streamingState);
-  const hasDraft = draftText.trim().length > 0;
+  const canSend = (draftText.trim().length > 0 || pendingInvoiceImage !== null) && !isPreparingImage;
 
   return (
     <SafeAreaView
@@ -889,10 +974,13 @@ export default function HomeChatScreen() {
               {failedRetryReason}
             </Text>
           </View>
-          {failedRetryContent ? (
+          {failedRetryPayload ? (
             <Pressable
               onPress={() => {
-                void SubmitMessageContent(failedRetryContent);
+                void SubmitMessageContent(
+                  failedRetryPayload.content,
+                  failedRetryPayload.image,
+                );
               }}
               accessibilityRole="button"
               accessibilityLabel="Retry sending message"
@@ -980,6 +1068,24 @@ export default function HomeChatScreen() {
               </Text>
 
               <View style={styles.starterChipsWrap}>
+                <Pressable
+                  onPress={HandleOpenInvoicePicker}
+                  accessibilityRole="button"
+                  accessibilityLabel="Scan invoice or receipt"
+                  style={({ pressed }) => [
+                    styles.starterChip,
+                    styles.starterChipIconRow,
+                    {
+                      backgroundColor: pressed ? colors.accentSoft : colors.surface,
+                      borderColor: colors.accentBorder,
+                    },
+                  ]}
+                >
+                  <CameraIcon size={14} color={colors.accent} weight="regular" />
+                  <Text style={[Typography.label, { color: colors.accent }]}>
+                    Scan invoice
+                  </Text>
+                </Pressable>
                 {STARTER_PROMPTS.map((promptText) => (
                   <Pressable
                     key={promptText}
@@ -1101,6 +1207,7 @@ export default function HomeChatScreen() {
               const { message } = item;
 
               if (message.role === "USER") {
+                const parsedUserMessage = ParseInvoiceMessageContent(message.content);
                 return (
                   <View style={styles.userMessageRow}>
                     <View
@@ -1109,9 +1216,29 @@ export default function HomeChatScreen() {
                         { backgroundColor: colors.inkPrimary },
                       ]}
                     >
-                      <Text style={[styles.userBubbleText, { color: colors.onPrimary }]}>
-                        {message.content}
-                      </Text>
+                      {parsedUserMessage.hasInvoice ? (
+                        <View style={styles.invoiceBubbleBadgeRow}>
+                          <ReceiptIcon
+                            size={14}
+                            color={colors.onPrimary}
+                            weight="regular"
+                          />
+                          <Text
+                            style={[
+                              Typography.caption,
+                              styles.invoiceBubbleBadgeText,
+                              { color: colors.onPrimary },
+                            ]}
+                          >
+                            Invoice scanned
+                          </Text>
+                        </View>
+                      ) : null}
+                      {parsedUserMessage.caption.length > 0 ? (
+                        <Text style={[styles.userBubbleText, { color: colors.onPrimary }]}>
+                          {parsedUserMessage.caption}
+                        </Text>
+                      ) : null}
                     </View>
                     <Text style={[Typography.metaMono, { color: colors.inkMuted }]}>
                       {FormatMessageTime(message.createdAt)}
@@ -1149,6 +1276,70 @@ export default function HomeChatScreen() {
             ]}
           >
             <View style={styles.composerInner}>
+              {isPreparingImage || pendingInvoiceImage ? (
+                <View
+                  style={[
+                    styles.invoicePreviewBar,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.borderSubtle,
+                    },
+                  ]}
+                >
+                  {isPreparingImage ? (
+                    <View style={styles.invoicePreviewLeft}>
+                      <ActivityIndicator size="small" color={colors.accent} />
+                      <Text style={[Typography.bodySm, { color: colors.inkSecondary }]}>
+                        Preparing invoice...
+                      </Text>
+                    </View>
+                  ) : pendingInvoiceImage ? (
+                    <>
+                      <View style={styles.invoicePreviewLeft}>
+                        <Image
+                          source={{ uri: pendingInvoiceImage.previewUri }}
+                          contentFit="cover"
+                          style={[
+                            styles.invoiceThumb,
+                            { borderColor: colors.borderSubtle },
+                          ]}
+                        />
+                        <View style={styles.invoicePreviewCopy}>
+                          <Text
+                            numberOfLines={1}
+                            style={[Typography.bodySmMedium, { color: colors.inkPrimary }]}
+                          >
+                            Invoice ready
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            style={[Typography.caption, { color: colors.inkMuted }]}
+                          >
+                            {pendingInvoiceImage.sizeKb} KB · Read once, not stored
+                          </Text>
+                        </View>
+                      </View>
+                      <Pressable
+                        onPress={HandleRemovePendingInvoice}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                        accessibilityLabel="Remove attached invoice"
+                        style={({ pressed }) => [
+                          styles.invoiceRemoveBtn,
+                          {
+                            backgroundColor: pressed
+                              ? colors.surfaceHover
+                              : colors.surfaceInset,
+                          },
+                        ]}
+                      >
+                        <XIcon size={14} color={colors.inkSecondary} weight="regular" />
+                      </Pressable>
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
+
               <View
                 style={[
                   styles.composerPill,
@@ -1158,10 +1349,38 @@ export default function HomeChatScreen() {
                   },
                 ]}
               >
+                <Pressable
+                  onPress={HandleOpenInvoicePicker}
+                  disabled={isSending || isPreparingImage}
+                  accessibilityRole="button"
+                  accessibilityLabel="Scan receipt or invoice"
+                  style={({ pressed }) => [
+                    styles.composerAttachBtn,
+                    {
+                      backgroundColor: pendingInvoiceImage
+                        ? colors.accentSoft
+                        : pressed
+                          ? colors.surfaceInset
+                          : "transparent",
+                      opacity: isSending || isPreparingImage ? 0.45 : 1,
+                    },
+                  ]}
+                >
+                  <CameraIcon
+                    size={19}
+                    color={pendingInvoiceImage ? colors.accent : colors.inkSecondary}
+                    weight="regular"
+                  />
+                </Pressable>
+
                 <TextInput
                   value={draftText}
                   onChangeText={setDraftText}
-                  placeholder="Log expense, income, or ask..."
+                  placeholder={
+                    pendingInvoiceImage
+                      ? "Add a note (optional)..."
+                      : "Log expense, income, or ask..."
+                  }
                   placeholderTextColor={colors.inkPlaceholder}
                   selectionColor={colors.accent}
                   cursorColor={colors.inkPrimary}
@@ -1195,20 +1414,20 @@ export default function HomeChatScreen() {
                     onPress={() => {
                       void SubmitMessageContent(draftText);
                     }}
-                    disabled={!hasDraft}
+                    disabled={!canSend}
                     accessibilityRole="button"
                     accessibilityLabel="Send message"
                     style={({ pressed }) => [
                       styles.composerCircleBtn,
                       {
-                        backgroundColor: hasDraft ? colors.inkPrimary : colors.surfaceInset,
-                        opacity: pressed && hasDraft ? 0.88 : 1,
+                        backgroundColor: canSend ? colors.inkPrimary : colors.surfaceInset,
+                        opacity: pressed && canSend ? 0.88 : 1,
                       },
                     ]}
                   >
                     <ArrowUpIcon
                       size={18}
-                      color={hasDraft ? colors.onPrimary : colors.inkMuted}
+                      color={canSend ? colors.onPrimary : colors.inkMuted}
                       weight="regular"
                     />
                   </Pressable>
@@ -1232,6 +1451,14 @@ export default function HomeChatScreen() {
           onSave={HandleSaveTransactionEdit}
         />
       ) : null}
+
+      <InvoiceSourceSheet
+        visible={isSourceSheetOpen}
+        onClose={() => setIsSourceSheetOpen(false)}
+        onSelectSource={(source) => {
+          void HandleSelectInvoiceSource(source);
+        }}
+      />
 
       <ToastBanner
         message={toastState?.message ?? null}
@@ -1344,6 +1571,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: 1,
   },
+  starterChipIconRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   messageList: {
     flex: 1,
   },
@@ -1382,6 +1614,15 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 18,
     borderBottomLeftRadius: 18,
     borderBottomRightRadius: 6,
+    gap: 6,
+  },
+  invoiceBubbleBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  invoiceBubbleBadgeText: {
+    fontFamily: FontFamilies.medium,
   },
   userBubbleText: {
     fontFamily: FontFamilies.regular,
@@ -1397,17 +1638,60 @@ const styles = StyleSheet.create({
   composerInner: {
     width: "100%",
     maxWidth: 640,
+    gap: Space.xs,
+  },
+  invoicePreviewBar: {
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Space.sm,
+  },
+  invoicePreviewLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minWidth: 0,
+  },
+  invoiceThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.control,
+    borderWidth: 1,
+  },
+  invoicePreviewCopy: {
+    flex: 1,
+    gap: 1,
+    minWidth: 0,
+  },
+  invoiceRemoveBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
   },
   composerPill: {
     minHeight: 48,
     borderRadius: 24,
     borderWidth: 1,
     paddingVertical: 4,
-    paddingLeft: Space.md,
+    paddingLeft: 5,
     paddingRight: 5,
     flexDirection: "row",
     alignItems: "flex-end",
     gap: Space.xs,
+  },
+  composerAttachBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
   },
   composerInput: {
     flex: 1,

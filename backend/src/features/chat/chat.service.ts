@@ -5,6 +5,7 @@ import { AppError } from "../../utils/app-error.js";
 import { GenerateSessionTitle, RunFinanceAgent, StreamFinanceAgent } from "./chat.agent.js";
 import { HydrateMessageArtifacts, SerializeArtifactsToJson } from "./chat.artifact.js";
 import {
+  type ChatImageAttachment,
   type GetChatMessagesQuery,
   type GetChatSessionsQuery,
   type SendChatMessageInput,
@@ -22,6 +23,42 @@ import {
 } from "./chat.types.js";
 
 const RECENT_HISTORY_LIMIT = 10;
+const INVOICE_MESSAGE_PREFIX = "[Invoice]";
+
+function FormatStoredUserContent(content: string, hasImage: boolean): string {
+  if (!hasImage) {
+    return content;
+  }
+
+  return content.length > 0 ? `${INVOICE_MESSAGE_PREFIX} ${content}` : INVOICE_MESSAGE_PREFIX;
+}
+
+function BuildImagePromptMessage(content: string, image: ChatImageAttachment): ModelMessage {
+  const promptText =
+    content.length > 0
+      ? `Attached receipt/invoice image. User note: ${content}`
+      : "Attached receipt/invoice image. Extract and log the transaction(s) from this receipt or invoice.";
+
+  return {
+    role: "user",
+    content: [
+      {
+        type: "text",
+        text: promptText,
+      },
+      {
+        type: "file",
+        data: image.base64,
+        mediaType: image.mediaType,
+        providerOptions: {
+          deepseek: {
+            imageDetail: "high",
+          },
+        },
+      },
+    ],
+  };
+}
 
 export async function GetChatSessions(
   userId: string,
@@ -218,13 +255,15 @@ async function PrepareChatTurn(
   input: SendChatMessageInput,
 ): Promise<PreparedChatTurn> {
   const resolvedSession = await ResolveOrCreateSession(userId, input);
+  const storedContent = FormatStoredUserContent(input.content, Boolean(input.image));
 
+  // WHY: Ephemeral image bytes are never persisted; only a lightweight text marker is saved in chat history
   const userMessageRow = await prisma.chatMessage.create({
     data: {
       sessionId: resolvedSession.session.id,
       role: ChatRole.USER,
       inputMode: ChatInputMode.TEXT,
-      content: input.content,
+      content: storedContent,
     },
     select: {
       id: true,
@@ -247,15 +286,22 @@ async function PrepareChatTurn(
     orderBy: { createdAt: "desc" },
     take: RECENT_HISTORY_LIMIT,
     select: {
+      id: true,
       role: true,
       content: true,
     },
   });
 
-  const conversationHistory: ModelMessage[] = recentMessages.reverse().map((message) => ({
-    role: message.role === ChatRole.USER ? "user" : "assistant",
-    content: message.content,
-  }));
+  const conversationHistory: ModelMessage[] = recentMessages.reverse().map((message) => {
+    if (message.id === userMessageRow.id && input.image) {
+      return BuildImagePromptMessage(input.content, input.image);
+    }
+
+    return {
+      role: message.role === ChatRole.USER ? "user" : "assistant",
+      content: message.content,
+    };
+  });
 
   return {
     resolvedSession,
@@ -332,8 +378,9 @@ export async function SendChatMessage(
 ): Promise<SendChatMessageResult> {
   const prepared = await PrepareChatTurn(userId, input);
   const { session, isNewSession, walletName, walletType, walletBalance } = prepared.resolvedSession;
+  const hasImage = Boolean(input.image);
 
-  const [agentOutput, generatedTitle] = await Promise.all([
+  const [agentOutput, initialTitle] = await Promise.all([
     RunFinanceAgent({
       userId,
       walletId: session.walletId,
@@ -343,9 +390,15 @@ export async function SendChatMessage(
       walletBalance,
       currentDatetime: input.clientDatetime ?? new Date().toISOString(),
       messages: prepared.conversationHistory,
+      hasImage,
     }),
-    isNewSession ? GenerateSessionTitle(input.content) : Promise.resolve(null),
+    isNewSession && input.content.length > 0
+      ? GenerateSessionTitle(input.content)
+      : Promise.resolve(null),
   ]);
+
+  const generatedTitle =
+    initialTitle ?? (isNewSession ? await GenerateSessionTitle(agentOutput.replyText) : null);
 
   return FinalizeChatTurn(prepared, agentOutput, generatedTitle);
 }
@@ -360,8 +413,9 @@ export async function StreamChatMessage(
   callbacks.onReady();
 
   const { session, isNewSession, walletName, walletType, walletBalance } = prepared.resolvedSession;
+  const hasImage = Boolean(input.image);
 
-  const [agentOutput, generatedTitle] = await Promise.all([
+  const [agentOutput, initialTitle] = await Promise.all([
     StreamFinanceAgent(
       {
         userId,
@@ -372,6 +426,7 @@ export async function StreamChatMessage(
         walletBalance,
         currentDatetime: input.clientDatetime ?? new Date().toISOString(),
         messages: prepared.conversationHistory,
+        hasImage,
       },
       {
         onStatus: callbacks.onStatus,
@@ -379,12 +434,17 @@ export async function StreamChatMessage(
       },
       abortSignal,
     ),
-    isNewSession ? GenerateSessionTitle(input.content) : Promise.resolve(null),
+    isNewSession && input.content.length > 0
+      ? GenerateSessionTitle(input.content)
+      : Promise.resolve(null),
   ]);
 
   if (abortSignal.aborted) {
     return null;
   }
+
+  const generatedTitle =
+    initialTitle ?? (isNewSession ? await GenerateSessionTitle(agentOutput.replyText) : null);
 
   return FinalizeChatTurn(prepared, agentOutput, generatedTitle);
 }

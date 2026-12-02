@@ -10,6 +10,7 @@ const envSchema = zod.object({
   JWT_EXPIRES_IN_SECONDS: zod.coerce.number().int().positive().default(SEVEN_DAYS_IN_SECONDS),
   AI_PROVIDER: zod.enum(["deepseek"]).default("deepseek"),
   AI_MODEL: zod.string().min(1).default("deepseek-flash"),
+  AI_VISION_MODEL: zod.string().min(1).optional(),
   DEEPSEEK_API_KEY: zod.string().min(1).optional(),
   DEEPSEEK_BASE_URL: zod.url().optional(),
 });
@@ -23,6 +24,7 @@ export const env = {
   jwtExpiresInSeconds: parsed.JWT_EXPIRES_IN_SECONDS,
   aiProvider: parsed.AI_PROVIDER,
   aiModel: parsed.AI_MODEL,
+  aiVisionModel: parsed.AI_VISION_MODEL,
   deepseekApiKey: parsed.DEEPSEEK_API_KEY,
   deepseekBaseUrl: parsed.DEEPSEEK_BASE_URL,
 };

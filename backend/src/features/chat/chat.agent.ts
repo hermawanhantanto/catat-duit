@@ -1,5 +1,5 @@
 import { generateText, isStepCount, streamText, type ToolSet } from "ai";
-import { GetAiModel } from "../../config/ai.js";
+import { GetAiModel, GetAiVisionModel } from "../../config/ai.js";
 import { BuildFinalArtifacts } from "./chat.artifact.js";
 import {
   type ArtifactCollector,
@@ -81,6 +81,7 @@ function BuildSystemPrompt(
     "4. To update or delete a transaction, call queryTransactions first to locate the exact transaction UUID. If multiple transactions match ambiguously, ask the user to clarify.",
     "5. For spending/income questions, always call queryTransactions and report the exact numbers returned by the tool. Never calculate totals from memory.",
     "6. UI Cards Rule: The mobile app automatically renders rich Transaction Cards and Summary Cards right below your reply whenever you call insertTransactions, updateTransaction, deleteTransaction, or queryTransactions. Therefore, keep your text reply to ONE crisp sentence (e.g. 'Logged 2 expenses to GoPay.' or 'Tercatat 2 pengeluaran di GoPay.') without repeating bullet lists of items already shown in the cards.",
+    "7. Invoice & Receipt Images: When the user attaches an invoice or receipt image, inspect the merchant name, transaction date/time, line items, discounts, tax/service fees, and final grand total paid in IDR. Respect any user note (for example split bills or logging only specific items). Default to logging the final grand total as a single clean transaction with a clear note (such as '<Merchant> - <brief items>' or '<Merchant>') unless the user explicitly asks to itemize each line separately. Use the receipt date if clearly printed; otherwise fall back to current local datetime. Never invent unreadable amounts—if the image is not a receipt or the total is illegible, ask a short clarifying question instead of calling insertTransactions.",
   ].join("\n");
 }
 
@@ -112,9 +113,10 @@ function CreateAgentTools(params: FinanceAgentParams, collector: ArtifactCollect
 
 export async function RunFinanceAgent(params: FinanceAgentParams): Promise<FinanceAgentOutput> {
   const collector = CreateEmptyCollector();
+  const model = params.hasImage ? GetAiVisionModel() : GetAiModel();
 
   const result = await generateText({
-    model: GetAiModel(),
+    model,
     instructions: BuildSystemPrompt(
       params.walletName,
       params.walletBalance,
@@ -139,9 +141,10 @@ export async function StreamFinanceAgent(
   abortSignal?: AbortSignal,
 ): Promise<FinanceAgentOutput> {
   const collector = CreateEmptyCollector();
+  const model = params.hasImage ? GetAiVisionModel() : GetAiModel();
 
   const result = streamText({
-    model: GetAiModel(),
+    model,
     instructions: BuildSystemPrompt(
       params.walletName,
       params.walletBalance,

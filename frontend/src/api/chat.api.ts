@@ -3,7 +3,7 @@ import * as zod from "zod";
 import { ApiRequestError, GetApiBaseUrl, SendJsonRequest } from "@/api/client";
 import { chatMessageArtifactsSchema } from "@/api/transaction.api";
 
-const STREAM_INACTIVITY_TIMEOUT_MS = 35_000;
+const STREAM_INACTIVITY_TIMEOUT_MS = 60_000;
 
 export const chatRoleSchema = zod.enum(["USER", "ASSISTANT", "SYSTEM"]);
 export const chatInputModeSchema = zod.enum(["TEXT", "VOICE"]);
@@ -158,11 +158,19 @@ export async function FetchChatMessages(
   });
 }
 
+export type ChatImageMediaType = "image/jpeg" | "image/png" | "image/webp";
+
+export interface ChatImageAttachmentPayload {
+  readonly base64: string;
+  readonly mediaType: ChatImageMediaType;
+}
+
 export interface SendChatMessageParams {
   readonly token: string;
   readonly sessionId?: string;
   readonly walletId?: string;
   readonly content: string;
+  readonly image?: ChatImageAttachmentPayload;
   readonly clientDatetime: string;
 }
 
@@ -177,6 +185,7 @@ export async function SendChatMessageRequest(
       ...(params.sessionId ? { sessionId: params.sessionId } : {}),
       ...(params.walletId ? { walletId: params.walletId } : {}),
       content: params.content,
+      ...(params.image ? { image: params.image } : {}),
       clientDatetime: params.clientDatetime,
     },
     dataSchema: sendChatMessageResultSchema,
@@ -340,6 +349,7 @@ export async function StreamChatMessageRequest(
         ...(params.sessionId ? { sessionId: params.sessionId } : {}),
         ...(params.walletId ? { walletId: params.walletId } : {}),
         content: params.content,
+        ...(params.image ? { image: params.image } : {}),
         clientDatetime: params.clientDatetime,
       }),
       signal: requestController.signal,

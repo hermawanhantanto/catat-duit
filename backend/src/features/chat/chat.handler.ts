@@ -126,7 +126,9 @@ export async function StreamChatMessageHandler(
           response.setHeader("Connection", "keep-alive");
           response.setHeader("X-Accel-Buffering", "no");
           response.flushHeaders();
-          WriteSseEvent(response, "status", { label: "Thinking..." });
+          WriteSseEvent(response, "status", {
+            label: validationResult.data.image ? "Reading invoice..." : "Thinking...",
+          });
         },
         onStatus: (label) => {
           WriteSseEvent(response, "status", { label });
