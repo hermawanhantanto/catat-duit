@@ -1,16 +1,18 @@
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
+    "name": "CatatDuit",
+    "slug": "catat-duit",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
+    "scheme": "catatduit",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.catatduit.app",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.catatduit.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

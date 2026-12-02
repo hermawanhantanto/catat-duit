@@ -17,6 +17,8 @@ import { RequestLoggerMiddleware } from "./middleware/request-logger.middleware.
 
 export const app = express();
 
+// WHY: Vercel and cloud reverse proxies set X-Forwarded-For; trust first proxy hop for express-rate-limit
+app.set("trust proxy", 1);
 app.set("json replacer", (key: string, value: unknown): unknown =>
   typeof value === "bigint" ? Number(value) : value,
 );
@@ -37,3 +39,5 @@ app.use("/api/chat", chatRouter);
 
 app.use(NotFoundMiddleware);
 app.use(ErrorMiddleware);
+
+export default app;

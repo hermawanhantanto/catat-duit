@@ -8,7 +8,12 @@ if (!connectionString) {
   throw new Error("DATABASE_URL environment variable is not set.");
 }
 
-const adapter = new PrismaPg({ connectionString });
+const POOL_MAX_CONNECTIONS = 5;
+
+const adapter = new PrismaPg({
+  connectionString,
+  max: POOL_MAX_CONNECTIONS,
+});
 
 declare global {
   var prisma: PrismaClient | undefined;
@@ -20,6 +25,5 @@ export const prisma =
     adapter,
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalThis.prisma = prisma;
-}
+// WHY: Reuse a single PrismaClient and pg pool across warm serverless invocations and dev reloads
+globalThis.prisma = prisma;
