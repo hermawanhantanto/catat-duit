@@ -8,7 +8,7 @@ import {
   getChatMessagesQuerySchema,
   getChatSessionsQuerySchema,
   sendChatMessageSchema,
-} from "./chat.validator.js";
+} from "./chat.schema.js";
 
 export async function GetChatSessionsHandler(request: Request, response: Response): Promise<void> {
   if (!request.userId) {

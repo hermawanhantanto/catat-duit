@@ -4,7 +4,7 @@ import { AppError } from "../../utils/app-error.js";
 import { SignAuthToken } from "../../utils/jwt.js";
 import { IsUniqueEmailConflict } from "./auth.helper.js";
 import { type AuthResult, type AuthUser } from "./auth.types.js";
-import { type LoginInput, type RegisterInput } from "./auth.validator.js";
+import { type LoginInput, type RegisterInput } from "./auth.schema.js";
 
 const BCRYPT_SALT_ROUNDS = 12;
 

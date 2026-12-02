@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { authRouter } from "./features/auth/auth.route.js";
 import { chatRouter } from "./features/chat/chat.route.js";
 import { healthRouter } from "./features/health/health.route.js";
+import { transactionRouter } from "./features/transaction/transaction.route.js";
 import { walletRouter } from "./features/wallet/wallet.route.js";
 import { ErrorMiddleware } from "./middleware/error.middleware.js";
 import { NotFoundMiddleware } from "./middleware/not-found.middleware.js";
@@ -29,6 +30,7 @@ app.use(globalRateLimiter);
 app.use("/health", healthRouter);
 app.use("/api/auth", authRateLimiter, authRouter);
 app.use("/api/wallets", walletRouter);
+app.use("/api/transactions", transactionRouter);
 app.use("/api/chat/messages", chatRateLimiter);
 app.use("/api/chat", chatRouter);
 

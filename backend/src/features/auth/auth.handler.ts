@@ -2,7 +2,7 @@ import { type Request, type Response } from "express";
 import { SendError, SendSuccess } from "../../utils/response.js";
 import { ValidateSchema } from "../../utils/validate.js";
 import { LoginUser, RegisterUser } from "./auth.service.js";
-import { loginSchema, registerSchema } from "./auth.validator.js";
+import { loginSchema, registerSchema } from "./auth.schema.js";
 
 export async function RegisterHandler(request: Request, response: Response): Promise<void> {
   const validationResult = ValidateSchema(registerSchema, request.body);

@@ -1,9 +1,15 @@
 import { generateText, isStepCount } from "ai";
 import { GetAiModel } from "../../config/ai.js";
-import { type FinanceAgentParams } from "./chat.types.js";
+import { BuildFinalArtifacts } from "./chat.artifact.js";
+import {
+  type ArtifactCollector,
+  type FinanceAgentOutput,
+  type FinanceAgentParams,
+} from "./chat.types.js";
 import { CreateDeleteTransactionTool } from "./tools/delete-transaction.tool.js";
 import { CreateInsertTransactionsTool } from "./tools/insert-transactions.tool.js";
 import { CreateQueryTransactionsTool } from "./tools/query-transactions.tool.js";
+import { type TransactionToolContext } from "./tools/tool.types.js";
 import { CreateUpdateTransactionTool } from "./tools/update-transaction.tool.js";
 
 const MAX_AGENT_STEPS = 5;
@@ -54,7 +60,7 @@ function BuildSystemPrompt(
   currentDatetime: string,
 ): string {
   return [
-    "You are Money Track, a concise bilingual (Bahasa Indonesia & English) personal finance assistant.",
+    "You are CatatDuit, a concise bilingual (Bahasa Indonesia & English) personal finance assistant.",
     `Active wallet: "${walletName}" (current balance: Rp ${walletBalance.toLocaleString("id-ID")}).`,
     `Current local datetime: ${currentDatetime}.`,
     "Currency is strictly Indonesian Rupiah (IDR) in whole integers (e.g., 7.5k = 7500, 25rb = 25000, 1.5jt = 1500000, goceng = 5000, ceban = 10000).",
@@ -64,30 +70,50 @@ function BuildSystemPrompt(
     "3. Only call insertTransactions once the user's intent and amount(s) are clear. Support logging multiple items in one call.",
     "4. To update or delete a transaction, call queryTransactions first to locate the exact transaction UUID. If multiple transactions match ambiguously, ask the user to clarify.",
     "5. For spending/income questions, always call queryTransactions and report the exact numbers returned by the tool. Never calculate totals from memory.",
+    "6. UI Cards Rule: The mobile app automatically renders rich Transaction Cards and Summary Cards right below your reply whenever you call insertTransactions, updateTransaction, deleteTransaction, or queryTransactions. Therefore, keep your text reply to ONE crisp sentence (e.g. 'Logged 2 expenses to GoPay.' or 'Tercatat 2 pengeluaran di GoPay.') without repeating bullet lists of items already shown in the cards.",
   ].join("\n");
 }
 
-export async function RunFinanceAgent(params: FinanceAgentParams): Promise<string> {
+export async function RunFinanceAgent(params: FinanceAgentParams): Promise<FinanceAgentOutput> {
+  const collector: ArtifactCollector = {
+    loggedTransactions: [],
+    deletedTransactionIds: [],
+    querySummary: null,
+  };
+
+  const toolContext: TransactionToolContext = {
+    userId: params.userId,
+    walletId: params.walletId,
+    walletName: params.walletName,
+    walletType: params.walletType,
+    sourceMessageId: params.sourceMessageId,
+    collector,
+  };
+
   const result = await generateText({
     model: GetAiModel(),
     instructions: BuildSystemPrompt(
-      params.context.walletName,
+      params.walletName,
       params.walletBalance,
       params.currentDatetime,
     ),
     messages: params.messages,
     tools: {
-      insertTransactions: CreateInsertTransactionsTool(params.context),
-      queryTransactions: CreateQueryTransactionsTool(params.context),
-      updateTransaction: CreateUpdateTransactionTool(params.context),
-      deleteTransaction: CreateDeleteTransactionTool(params.context),
+      insertTransactions: CreateInsertTransactionsTool(toolContext),
+      queryTransactions: CreateQueryTransactionsTool(toolContext),
+      updateTransaction: CreateUpdateTransactionTool(toolContext),
+      deleteTransaction: CreateDeleteTransactionTool(toolContext),
     },
     stopWhen: isStepCount(MAX_AGENT_STEPS),
   });
 
   const replyText = result.text.trim();
-  
-  return replyText.length > 0
-    ? replyText
-    : "Maaf, saya belum bisa memproses permintaan tersebut. Bisa diulangi dengan lebih jelas?";
+
+  return {
+    replyText:
+      replyText.length > 0
+        ? replyText
+        : "Maaf, saya belum bisa memproses permintaan tersebut. Bisa diulangi dengan lebih jelas?",
+    artifacts: BuildFinalArtifacts(collector),
+  };
 }

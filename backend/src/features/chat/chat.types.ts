@@ -1,6 +1,33 @@
 import { type ModelMessage } from "ai";
-import { type ChatInputMode, type ChatRole } from "../../generated/prisma/client.js";
-import { type TransactionToolContext } from "./tools/tool.types.js";
+import {
+  type ChatInputMode,
+  type ChatRole,
+  type Prisma,
+  type TransactionCategory,
+  type TransactionType,
+  type WalletType,
+} from "../../generated/prisma/client.js";
+import { type SerializedTransaction } from "../transaction/transaction.types.js";
+import { type QueryBreakdownItem } from "./chat.schema.js";
+
+export interface QuerySummaryArtifact {
+  label: string;
+  walletName: string;
+  type: TransactionType | null;
+  category: TransactionCategory | null;
+  dateFrom: string | null;
+  dateTo: string | null;
+  totalCount: number;
+  totalAmount: number;
+  breakdown: QueryBreakdownItem[];
+  transactions: SerializedTransaction[];
+}
+
+export interface ChatMessageArtifacts {
+  transactions?: SerializedTransaction[];
+  deletedTransactionIds?: string[];
+  summary?: QuerySummaryArtifact;
+}
 
 export interface ChatSessionItem {
   id: string;
@@ -8,6 +35,14 @@ export interface ChatSessionItem {
   title: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface ResolvedSession {
+  session: ChatSessionItem;
+  isNewSession: boolean;
+  walletName: string;
+  walletType: WalletType;
+  walletBalance: number;
 }
 
 export interface ListChatSessionsResult {
@@ -22,7 +57,24 @@ export interface ChatMessageItem {
   role: ChatRole;
   inputMode: ChatInputMode;
   content: string;
+  queryResult: ChatMessageArtifacts | null;
   createdAt: Date;
+}
+
+export interface StoredChatMessageRow {
+  id: string;
+  sessionId: string;
+  role: ChatRole;
+  inputMode: ChatInputMode;
+  content: string;
+  queryResult: Prisma.JsonValue | null;
+  createdAt: Date;
+}
+
+export interface ArtifactCollector {
+  loggedTransactions: SerializedTransaction[];
+  deletedTransactionIds: string[];
+  querySummary: QuerySummaryArtifact | null;
 }
 
 export interface ListChatMessagesResult {
@@ -40,8 +92,17 @@ export interface SendChatMessageResult {
 }
 
 export interface FinanceAgentParams {
-  context: TransactionToolContext;
+  userId: string;
+  walletId: string;
+  walletName: string;
+  walletType: WalletType;
+  sourceMessageId: string;
   walletBalance: number;
   currentDatetime: string;
   messages: ModelMessage[];
+}
+
+export interface FinanceAgentOutput {
+  replyText: string;
+  artifacts: ChatMessageArtifacts | null;
 }

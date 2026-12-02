@@ -1,16 +1,19 @@
 import { tool, type Tool } from "ai";
 import { prisma } from "../../../db/prisma.js";
-import { TransactionType } from "../../../generated/prisma/client.js";
-import { ResolveTransactionCategory } from "./tool.helper.js";
 import {
-  type InsertTransactionsResult,
-  type SerializedTransaction,
-  type TransactionToolContext,
-} from "./tool.types.js";
+  CalculateSignedAmount,
+  ResolveTransactionCategory,
+  SerializeTransaction,
+} from "../../transaction/transaction.helper.js";
+import { type SerializedTransaction } from "../../transaction/transaction.types.js";
 import {
   type InsertTransactionsInput,
   insertTransactionsInputSchema,
-} from "./tool.validator.js";
+} from "./tool.schema.js";
+import {
+  type InsertTransactionsResult,
+  type TransactionToolContext,
+} from "./tool.types.js";
 
 export function CreateInsertTransactionsTool(
   context: TransactionToolContext,
@@ -24,7 +27,7 @@ export function CreateInsertTransactionsTool(
 
       const resolvedItems = items.map((item) => {
         const amountBigInt = BigInt(item.amount);
-        balanceDelta += item.type === TransactionType.INCOME ? amountBigInt : -amountBigInt;
+        balanceDelta += CalculateSignedAmount(item.type, amountBigInt);
 
         return {
           type: item.type,
@@ -62,16 +65,13 @@ export function CreateInsertTransactionsTool(
               },
             });
 
-            results.push({
-              id: created.id,
-              walletId: created.walletId,
-              walletName: context.walletName,
-              type: created.type,
-              amount: Number(created.amount),
-              category: created.category,
-              note: created.note,
-              occurredAt: created.occurredAt.toISOString(),
-            });
+            results.push(
+              SerializeTransaction({
+                ...created,
+                walletName: context.walletName,
+                walletType: context.walletType,
+              }),
+            );
           }
 
           const updatedWallet = await transactionClient.wallet.update({
@@ -90,6 +90,8 @@ export function CreateInsertTransactionsTool(
           };
         },
       );
+
+      context.collector.loggedTransactions.push(...createdTransactions);
 
       return {
         success: true,

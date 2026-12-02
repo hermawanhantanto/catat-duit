@@ -1,4 +1,8 @@
 import * as zod from "zod";
+import {
+  transactionCategorySchema,
+  transactionTypeSchema,
+} from "../transaction/transaction.schema.js";
 
 const DEFAULT_SESSIONS_LIMIT = 20;
 const MAX_SESSIONS_LIMIT = 50;
@@ -16,13 +20,9 @@ export const getChatSessionsQuerySchema = zod.object({
     .default(DEFAULT_SESSIONS_LIMIT),
 });
 
-export type GetChatSessionsQuery = zod.infer<typeof getChatSessionsQuerySchema>;
-
 export const getChatMessagesParamsSchema = zod.object({
   sessionId: zod.uuid("Invalid sessionId"),
 });
-
-export type GetChatMessagesParams = zod.infer<typeof getChatMessagesParamsSchema>;
 
 export const getChatMessagesQuerySchema = zod.object({
   cursor: zod.uuid("Invalid cursor").optional(),
@@ -33,8 +33,6 @@ export const getChatMessagesQuerySchema = zod.object({
     .max(MAX_MESSAGES_LIMIT, `Limit must be at most ${String(MAX_MESSAGES_LIMIT)}`)
     .default(DEFAULT_MESSAGES_LIMIT),
 });
-
-export type GetChatMessagesQuery = zod.infer<typeof getChatMessagesQuerySchema>;
 
 export const sendChatMessageSchema = zod
   .object({
@@ -54,4 +52,34 @@ export const sendChatMessageSchema = zod
     path: ["sessionId"],
   });
 
+export const queryBreakdownItemSchema = zod.object({
+  category: transactionCategorySchema,
+  count: zod.number(),
+  amount: zod.number(),
+});
+
+export const storedQuerySummarySchema = zod.object({
+  label: zod.string(),
+  walletName: zod.string(),
+  type: transactionTypeSchema.nullable(),
+  category: transactionCategorySchema.nullable(),
+  dateFrom: zod.string().nullable(),
+  dateTo: zod.string().nullable(),
+  totalCount: zod.number(),
+  totalAmount: zod.number(),
+  breakdown: zod.array(queryBreakdownItemSchema),
+  transactionIds: zod.array(zod.string()),
+});
+
+export const storedChatArtifactsSchema = zod.object({
+  transactionIds: zod.array(zod.string()).optional(),
+  deletedTransactionIds: zod.array(zod.string()).optional(),
+  summary: storedQuerySummarySchema.optional(),
+});
+
+export type GetChatSessionsQuery = zod.infer<typeof getChatSessionsQuerySchema>;
+export type GetChatMessagesParams = zod.infer<typeof getChatMessagesParamsSchema>;
+export type GetChatMessagesQuery = zod.infer<typeof getChatMessagesQuerySchema>;
 export type SendChatMessageInput = zod.infer<typeof sendChatMessageSchema>;
+export type QueryBreakdownItem = zod.infer<typeof queryBreakdownItemSchema>;
+export type StoredChatArtifacts = zod.infer<typeof storedChatArtifactsSchema>;

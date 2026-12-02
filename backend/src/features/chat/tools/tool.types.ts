@@ -1,24 +1,15 @@
-import {
-  type TransactionCategory,
-  type TransactionType,
-} from "../../../generated/prisma/client.js";
+import { type WalletType } from "../../../generated/prisma/client.js";
+import { type SerializedTransaction } from "../../transaction/transaction.types.js";
+import { type QueryBreakdownItem } from "../chat.schema.js";
+import { type ArtifactCollector } from "../chat.types.js";
 
 export interface TransactionToolContext {
   userId: string;
   walletId: string;
   walletName: string;
+  walletType: WalletType;
   sourceMessageId: string;
-}
-
-export interface SerializedTransaction {
-  id: string;
-  walletId: string;
-  walletName: string;
-  type: TransactionType;
-  amount: number;
-  category: TransactionCategory;
-  note: string;
-  occurredAt: string;
+  collector: ArtifactCollector;
 }
 
 export interface InsertTransactionsResult {
@@ -31,6 +22,7 @@ export interface QueryTransactionsResult {
   success: true;
   totalCount: number;
   totalAmount: number;
+  breakdown: QueryBreakdownItem[];
   transactions: SerializedTransaction[];
 }
 

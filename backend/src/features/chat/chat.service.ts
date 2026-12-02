@@ -3,17 +3,18 @@ import { prisma } from "../../db/prisma.js";
 import { ChatInputMode, ChatRole } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/app-error.js";
 import { GenerateSessionTitle, RunFinanceAgent } from "./chat.agent.js";
-import {
-  type ChatSessionItem,
-  type ListChatMessagesResult,
-  type ListChatSessionsResult,
-  type SendChatMessageResult,
-} from "./chat.types.js";
+import { HydrateMessageArtifacts, SerializeArtifactsToJson } from "./chat.artifact.js";
 import {
   type GetChatMessagesQuery,
   type GetChatSessionsQuery,
   type SendChatMessageInput,
-} from "./chat.validator.js";
+} from "./chat.schema.js";
+import {
+  type ListChatMessagesResult,
+  type ListChatSessionsResult,
+  type ResolvedSession,
+  type SendChatMessageResult,
+} from "./chat.types.js";
 
 const RECENT_HISTORY_LIMIT = 10;
 
@@ -90,12 +91,14 @@ export async function GetChatMessages(
       role: true,
       inputMode: true,
       content: true,
+      queryResult: true,
       createdAt: true,
     },
   });
 
   const hasMore = rows.length > query.limit;
-  const messages = hasMore ? rows.slice(0, query.limit) : rows;
+  const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
+  const messages = await HydrateMessageArtifacts(userId, pageRows);
   const lastMessage = messages.at(-1);
   const nextCursor = hasMore && lastMessage ? lastMessage.id : null;
 
@@ -105,13 +108,6 @@ export async function GetChatMessages(
     nextCursor,
     hasMore,
   };
-}
-
-interface ResolvedSession {
-  session: ChatSessionItem;
-  isNewSession: boolean;
-  walletName: string;
-  walletBalance: number;
 }
 
 async function ResolveOrCreateSession(
@@ -135,6 +131,7 @@ async function ResolveOrCreateSession(
         wallet: {
           select: {
             name: true,
+            type: true,
             balance: true,
           },
         },
@@ -155,12 +152,17 @@ async function ResolveOrCreateSession(
       },
       isNewSession: false,
       walletName: existingSession.wallet.name,
+      walletType: existingSession.wallet.type,
       walletBalance: Number(existingSession.wallet.balance),
     };
   }
 
   if (!input.walletId) {
-    throw new AppError("walletId is required when creating a new chat session", 400, "WALLET_ID_REQUIRED");
+    throw new AppError(
+      "walletId is required when creating a new chat session",
+      400,
+      "WALLET_ID_REQUIRED",
+    );
   }
 
   const wallet = await prisma.wallet.findFirst({
@@ -172,6 +174,7 @@ async function ResolveOrCreateSession(
     select: {
       id: true,
       name: true,
+      type: true,
       balance: true,
     },
   });
@@ -199,6 +202,7 @@ async function ResolveOrCreateSession(
     session: createdSession,
     isNewSession: true,
     walletName: wallet.name,
+    walletType: wallet.type,
     walletBalance: Number(wallet.balance),
   };
 }
@@ -207,12 +211,10 @@ export async function SendChatMessage(
   userId: string,
   input: SendChatMessageInput,
 ): Promise<SendChatMessageResult> {
-  const { session, isNewSession, walletName, walletBalance } = await ResolveOrCreateSession(
-    userId,
-    input,
-  );
+  const { session, isNewSession, walletName, walletType, walletBalance } =
+    await ResolveOrCreateSession(userId, input);
 
-  const userMessage = await prisma.chatMessage.create({
+  const userMessageRow = await prisma.chatMessage.create({
     data: {
       sessionId: session.id,
       role: ChatRole.USER,
@@ -250,28 +252,31 @@ export async function SendChatMessage(
     content: message.content,
   }));
 
-  const [assistantReply, generatedTitle] = await Promise.all([
+  const [agentOutput, generatedTitle] = await Promise.all([
     RunFinanceAgent({
-      context: {
-        userId,
-        walletId: session.walletId,
-        walletName,
-        sourceMessageId: userMessage.id,
-      },
+      userId,
+      walletId: session.walletId,
+      walletName,
+      walletType,
+      sourceMessageId: userMessageRow.id,
       walletBalance,
       currentDatetime: input.clientDatetime ?? new Date().toISOString(),
       messages: conversationHistory,
     }),
+    
     isNewSession ? GenerateSessionTitle(input.content) : Promise.resolve(null),
   ]);
 
-  const [assistantMessage, updatedSession, latestWallet] = await Promise.all([
+  const jsonArtifacts = SerializeArtifactsToJson(agentOutput.artifacts);
+
+  const [assistantMessageRow, updatedSession, latestWallet] = await Promise.all([
     prisma.chatMessage.create({
       data: {
         sessionId: session.id,
         role: ChatRole.ASSISTANT,
         inputMode: ChatInputMode.TEXT,
-        content: assistantReply,
+        content: agentOutput.replyText,
+        ...(jsonArtifacts !== undefined ? { queryResult: jsonArtifacts } : {}),
       },
       select: {
         id: true,
@@ -306,8 +311,14 @@ export async function SendChatMessage(
 
   return {
     session: updatedSession,
-    userMessage,
-    assistantMessage,
+    userMessage: {
+      ...userMessageRow,
+      queryResult: null,
+    },
+    assistantMessage: {
+      ...assistantMessageRow,
+      queryResult: agentOutput.artifacts,
+    },
     walletBalance: Number(latestWallet.balance),
   };
 }

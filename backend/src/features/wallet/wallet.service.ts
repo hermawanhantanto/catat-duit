@@ -1,7 +1,7 @@
 import { prisma } from "../../db/prisma.js";
 import { AppError } from "../../utils/app-error.js";
 import { type WalletResponse } from "./wallet.types.js";
-import { type CreateWalletInput } from "./wallet.validator.js";
+import { type CreateWalletInput } from "./wallet.schema.js";
 
 const walletSelect = {
   id: true,

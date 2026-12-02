@@ -1,31 +1,26 @@
 import * as zod from "zod";
-import { TransactionCategory, TransactionType } from "../../../generated/prisma/client.js";
+import {
+  transactionAmountSchema,
+  transactionCategorySchema,
+  transactionNoteSchema,
+  transactionOccurredAtSchema,
+  transactionTypeSchema,
+} from "../../transaction/transaction.schema.js";
 
-const MAX_AMOUNT_IDR = 100_000_000_000;
 const MAX_ITEMS_PER_CALL = 20;
 const DEFAULT_QUERY_LIMIT = 10;
 const MAX_QUERY_LIMIT = 50;
 
 const insertTransactionItemSchema = zod.object({
-  type: zod.enum(TransactionType).describe("Transaction type: EXPENSE or INCOME."),
-  amount: zod
-    .number()
-    .int()
-    .positive()
-    .max(MAX_AMOUNT_IDR)
-    .describe("Whole Indonesian Rupiah (IDR) positive integer amount."),
-  category: zod
-    .enum(TransactionCategory)
-    .describe("Transaction category matching the transaction type."),
-  note: zod
-    .string()
-    .trim()
-    .min(1)
-    .max(200)
-    .describe("Short human-readable description of the transaction."),
-  occurredAt: zod
-    .iso
-    .datetime({ offset: true })
+  type: transactionTypeSchema.describe("Transaction type: EXPENSE or INCOME."),
+  amount: transactionAmountSchema.describe(
+    "Whole Indonesian Rupiah (IDR) positive integer amount.",
+  ),
+  category: transactionCategorySchema.describe(
+    "Transaction category matching the transaction type.",
+  ),
+  note: transactionNoteSchema.describe("Short human-readable description of the transaction."),
+  occurredAt: transactionOccurredAtSchema
     .optional()
     .describe(
       "ISO-8601 timestamp with timezone offset when the transaction occurred. Defaults to now.",
@@ -40,12 +35,9 @@ export const insertTransactionsInputSchema = zod.object({
     .describe("One or more transactions to record into the active wallet."),
 });
 
-export type InsertTransactionsInput = zod.infer<typeof insertTransactionsInputSchema>;
-
 export const queryTransactionsInputSchema = zod.object({
-  type: zod.enum(TransactionType).optional().describe("Filter by EXPENSE or INCOME."),
-  category: zod
-    .enum(TransactionCategory)
+  type: transactionTypeSchema.optional().describe("Filter by EXPENSE or INCOME."),
+  category: transactionCategorySchema
     .optional()
     .describe("Filter by a specific transaction category."),
   search: zod
@@ -55,14 +47,10 @@ export const queryTransactionsInputSchema = zod.object({
     .max(100)
     .optional()
     .describe("Case-insensitive keyword to search in transaction notes."),
-  dateFrom: zod
-    .iso
-    .datetime({ offset: true })
+  dateFrom: transactionOccurredAtSchema
     .optional()
     .describe("Inclusive start ISO-8601 timestamp with timezone offset."),
-  dateTo: zod
-    .iso
-    .datetime({ offset: true })
+  dateTo: transactionOccurredAtSchema
     .optional()
     .describe("Inclusive end ISO-8601 timestamp with timezone offset."),
   limit: zod
@@ -74,47 +62,28 @@ export const queryTransactionsInputSchema = zod.object({
     .describe("Maximum number of transaction rows to return (1-50)."),
 });
 
-export type QueryTransactionsInput = zod.infer<typeof queryTransactionsInputSchema>;
-
 export const updateTransactionInputSchema = zod.object({
-  transactionId: zod
-    .uuid()
-    .describe("UUID of the existing transaction to update."),
-  type: zod
-    .enum(TransactionType)
-    .optional()
-    .describe("Updated transaction type: EXPENSE or INCOME."),
-  amount: zod
-    .number()
-    .int()
-    .positive()
-    .max(MAX_AMOUNT_IDR)
+  transactionId: zod.uuid().describe("UUID of the existing transaction to update."),
+  type: transactionTypeSchema.optional().describe("Updated transaction type: EXPENSE or INCOME."),
+  amount: transactionAmountSchema
     .optional()
     .describe("Updated whole Indonesian Rupiah (IDR) positive integer amount."),
-  category: zod
-    .enum(TransactionCategory)
+  category: transactionCategorySchema
     .optional()
     .describe("Updated transaction category matching the transaction type."),
-  note: zod
-    .string()
-    .trim()
-    .min(1)
-    .max(200)
+  note: transactionNoteSchema
     .optional()
     .describe("Updated short human-readable description of the transaction."),
-  occurredAt: zod
-    .iso
-    .datetime({ offset: true })
+  occurredAt: transactionOccurredAtSchema
     .optional()
     .describe("Updated ISO-8601 timestamp with timezone offset."),
 });
 
-export type UpdateTransactionInput = zod.infer<typeof updateTransactionInputSchema>;
-
 export const deleteTransactionInputSchema = zod.object({
-  transactionId: zod
-    .uuid()
-    .describe("UUID of the existing transaction to delete."),
+  transactionId: zod.uuid().describe("UUID of the existing transaction to delete."),
 });
 
+export type InsertTransactionsInput = zod.infer<typeof insertTransactionsInputSchema>;
+export type QueryTransactionsInput = zod.infer<typeof queryTransactionsInputSchema>;
+export type UpdateTransactionInput = zod.infer<typeof updateTransactionInputSchema>;
 export type DeleteTransactionInput = zod.infer<typeof deleteTransactionInputSchema>;

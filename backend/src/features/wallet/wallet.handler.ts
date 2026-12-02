@@ -3,7 +3,7 @@ import { AppError } from "../../utils/app-error.js";
 import { SendError, SendSuccess } from "../../utils/response.js";
 import { ValidateSchema } from "../../utils/validate.js";
 import { CreateWallet, GetWalletsByUserId } from "./wallet.service.js";
-import { createWalletSchema, getWalletsByUserIdParamsSchema } from "./wallet.validator.js";
+import { createWalletSchema, getWalletsByUserIdParamsSchema } from "./wallet.schema.js";
 
 export async function GetWalletsByUserIdHandler(
   request: Request,
