@@ -21,12 +21,20 @@ function BuildFallbackSessionTitle(content: string): string {
 
 export async function GenerateSessionTitle(firstMessage: string): Promise<string> {
   try {
+    // WHY: DeepSeek V4 models enable thinking by default, which can consume the 24-token budget before emitting a title
     const result = await generateText({
       model: GetAiModel(),
       instructions:
         "Generate a concise 2 to 5 word chat title summarizing the user's personal finance message in the same language. Output only the plain title with no quotes, punctuation, or markdown.",
       prompt: firstMessage,
       maxOutputTokens: MAX_TITLE_OUTPUT_TOKENS,
+      providerOptions: {
+        deepseek: {
+          thinking: {
+            type: "disabled",
+          },
+        },
+      },
     });
 
     const cleanedTitle = result.text.replace(/^["'`]+|["'`]+$/g, "").replace(/\s+/g, " ").trim();

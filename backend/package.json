@@ -14,7 +14,7 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.129",
+    "@ai-sdk/deepseek": "^3.0.93",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "ai": "^7.0.186",
