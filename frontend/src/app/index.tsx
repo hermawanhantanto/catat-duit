@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import {
   ArrowUpIcon,
   CaretDownIcon,
-  MicrophoneIcon,
   NotePencilIcon,
   PlusIcon,
   SidebarSimpleIcon,
@@ -418,11 +417,6 @@ export default function HomeChatScreen() {
     ShowToast("Started a fresh chat.");
   }
 
-  function HandleVoiceTap(): void {
-    void TriggerLightImpact();
-    ShowToast("Voice logging is coming next. Type naturally for now.");
-  }
-
   if (!isBootstrapped) {
     return (
       <LoadingSyncView
@@ -770,41 +764,27 @@ export default function HomeChatScreen() {
                   ]}
                 />
 
-                {hasDraft ? (
-                  <Pressable
-                    onPress={() => {
-                      void SubmitMessageContent(draftText);
-                    }}
-                    disabled={isSending}
-                    accessibilityRole="button"
-                    accessibilityLabel="Send message"
-                    style={({ pressed }) => [
-                      styles.composerCircleBtn,
-                      {
-                        backgroundColor: colors.inkPrimary,
-                        opacity: isSending ? 0.55 : pressed ? 0.88 : 1,
-                      },
-                    ]}
-                  >
-                    <ArrowUpIcon size={18} color={colors.onPrimary} weight="regular" />
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    onPress={HandleVoiceTap}
-                    disabled={isSending}
-                    accessibilityRole="button"
-                    accessibilityLabel="Voice input"
-                    style={({ pressed }) => [
-                      styles.composerCircleBtn,
-                      {
-                        backgroundColor: colors.inkPrimary,
-                        opacity: isSending ? 0.55 : pressed ? 0.88 : 1,
-                      },
-                    ]}
-                  >
-                    <MicrophoneIcon size={18} color={colors.onPrimary} weight="regular" />
-                  </Pressable>
-                )}
+                <Pressable
+                  onPress={() => {
+                    void SubmitMessageContent(draftText);
+                  }}
+                  disabled={!hasDraft || isSending}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send message"
+                  style={({ pressed }) => [
+                    styles.composerCircleBtn,
+                    {
+                      backgroundColor: hasDraft ? colors.inkPrimary : colors.surfaceInset,
+                      opacity: isSending ? 0.55 : pressed && hasDraft ? 0.88 : 1,
+                    },
+                  ]}
+                >
+                  <ArrowUpIcon
+                    size={18}
+                    color={hasDraft ? colors.onPrimary : colors.inkMuted}
+                    weight="regular"
+                  />
+                </Pressable>
               </View>
             </View>
           </View>

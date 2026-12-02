@@ -3,7 +3,6 @@ import {
   EnvelopeSimpleIcon,
   EyeIcon,
   EyeSlashIcon,
-  FingerprintIcon,
   LockSimpleIcon,
 } from "phosphor-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +20,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { loginFormSchema, LoginWithCredentials } from "@/api/auth.api";
 import { ApiRequestError } from "@/api/client";
 import { BrandMark } from "@/components/ui/BrandMark";
-import { PrimaryButton, SecondaryButton } from "@/components/ui/Button";
+import { PrimaryButton } from "@/components/ui/Button";
 import { TextField, type TextInputInstance } from "@/components/ui/TextField";
 import { ThemeToggleButton } from "@/components/ui/ThemeSwitcher";
 import { ToastBanner } from "@/components/ui/ToastBanner";
@@ -150,16 +149,6 @@ export default function LoginScreen() {
   function HandleTogglePasswordVisibility(): void {
     void TriggerLightImpact();
     setIsPasswordVisible((previous) => !previous);
-  }
-
-  function HandleForgotPasswordPress(): void {
-    void TriggerLightImpact();
-    ShowToast("Password recovery will be available soon.");
-  }
-
-  function HandleBiometricPress(): void {
-    void TriggerLightImpact();
-    ShowToast("Log in with email once to enable Face ID.");
   }
 
   function HandleNavigateToRegister(): void {
@@ -303,8 +292,6 @@ export default function LoginScreen() {
                   onSubmitEditing={() => {
                     void HandleSubmitLogin();
                   }}
-                  rightActionLabel="Forgot password?"
-                  onRightActionPress={HandleForgotPasswordPress}
                   helperText="Protected with encrypted token storage."
                   errorMessage={fieldErrors.password}
                   leadingIcon={
@@ -335,21 +322,6 @@ export default function LoginScreen() {
                     void HandleSubmitLogin();
                   }}
                   style={styles.submitButton}
-                />
-
-                <View style={styles.dividerRow} accessible={false}>
-                  <View style={[styles.dividerLine, { backgroundColor: colors.borderSubtle }]} />
-                  <Text style={[Typography.caption, { color: colors.inkMuted }]}>or</Text>
-                  <View style={[styles.dividerLine, { backgroundColor: colors.borderSubtle }]} />
-                </View>
-
-                <SecondaryButton
-                  label="Continue with Face ID"
-                  disabled={isSubmitting}
-                  onPress={HandleBiometricPress}
-                  leadingIcon={
-                    <FingerprintIcon size={18} color={colors.inkPrimary} weight="regular" />
-                  }
                 />
               </View>
             </View>
@@ -450,16 +422,6 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     marginTop: Space.xxs,
-  },
-  dividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Space.sm,
-    marginVertical: Space.xxs,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
   },
   footerRow: {
     flexDirection: "row",
