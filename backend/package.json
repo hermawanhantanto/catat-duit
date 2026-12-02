@@ -2,6 +2,7 @@
   "name": "money-track-backend",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "postinstall": "prisma generate",
     "dev": "tsx watch src/server.ts",

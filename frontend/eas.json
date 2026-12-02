@@ -14,7 +14,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-YOUR-VERCEL-URL.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://catat-duit-api.vercel.app"
       }
     },
     "production": {
@@ -23,7 +23,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-YOUR-VERCEL-URL.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://catat-duit-api.vercel.app"
       }
     }
   }
