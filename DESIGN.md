@@ -1,6 +1,6 @@
 <design-context>
 ---
-version: 1.0.0
+version: 1.1.0
 name: CatatDuit Design System
 description: "Quiet Financial Precision: a calm, Swiss-minimalist, chat-first mobile design system for bilingual Indonesian-English personal finance tracking. Built on a crisp monochrome surface ladder (off-white light / OLED charcoal dark), Geist + Geist Mono typography with mandatory tabular figures for IDR amounts, a single locked Signal Emerald accent, strict 4-token corner radii, and native 44px thumb-zone ergonomics."
 platform: "Cross-platform Mobile (iOS & Android via React Native + Expo) and Web Preview"
@@ -248,6 +248,23 @@ components:
     textColor: "{colors.on-primary}"
     rounded: "{rounded.card}"
     padding: "11px 14px"
+  cashflow-summary-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-primary}"
+    rounded: "{rounded.card}"
+    padding: "13px 14px"
+  date-trigger-button:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-secondary}"
+    rounded: "{rounded.control}"
+    height: 40px
+    padding: "0 11px"
+  category-tile:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-secondary}"
+    rounded: "{rounded.control}"
+    minHeight: 62px
+    padding: "10px 6px"
 ---
 
 ## 1. Overview & Design Philosophy
@@ -384,7 +401,7 @@ All margins, paddings, and stack gaps snap strictly to multiples of `4px`:
 - **Sticky Header Height:** `54px` below the OS safe-area inset (`top`).
 - **Thumb-Zone Anchoring:** Primary daily actions live at the bottom of the viewport:
   - Home Chat: Composer bar + Mic/Send trigger pinned directly above the bottom safe-area inset.
-  - List Wallet & Add Wallet: Primary pill CTA (`Add wallet` / `Create wallet`) anchored in a clean bottom action bar (`12px` top padding + bottom safe-area inset).
+  - List Wallet, Add Wallet, Transactions, & Add Transaction: Primary pill CTA (`Add wallet`, `Create wallet`, `Add transaction`, `Save transaction`) anchored in a clean bottom action bar (`12px` top padding + bottom safe-area inset).
   - Chat Session List: Account summary and Log out pinned cleanly to the bottom footer.
 
 ---
@@ -410,10 +427,10 @@ Every interactive control, card, and container MUST use one of exactly four docu
 
 | Token | Value | Assigned Components |
 | :--- | :--- | :--- |
-| `rounded.control` | `10px` | Text inputs, search bar, wallet type selector tiles, icon wells (`tx-cat-icon`, `wallet-type-badge`, `ai-badge-icon`), compact inline action buttons (`Edit`, `Delete`, session delete) |
-| `rounded.card` | `14px` | Transaction cards, Q&A summary cards, wallet list cards, live wallet preview card, session rows, default toggle card, toast bar |
-| `rounded.sheet` | `20px` | Slide-up bottom sheets (top corners `20px 20px 0 0`), loading screen brand mark container |
-| `rounded.pill` | `9999px` | Primary & secondary CTA buttons, circular icon buttons (`44px` / `40px`), wallet switcher pill, composer pill, filter chips, starter prompt chips, amount preset chips, `Default` badge, iOS switch track |
+| `rounded.control` | `10px` | Text inputs, search bar, date trigger button, wallet type selector tiles, wallet select chips, category selector tiles, segmented control buttons, icon wells (`tx-cat-icon`, `wallet-type-badge`, `ai-badge-icon`), compact inline action buttons (`Edit`, `Delete`, session delete) |
+| `rounded.card` | `14px` | Transaction cards, Q&A summary cards, cashflow summary card, segmented control tracks (`ledger-type-strip`, `tx-type-toggle`), wallet list cards, live wallet preview card, session rows, default toggle card, toast bar |
+| `rounded.sheet` | `20px` | Slide-up bottom sheets (Edit transaction, Filter & Date Range; top corners `20px 20px 0 0`), loading screen brand mark container |
+| `rounded.pill` | `9999px` | Primary & secondary CTA buttons, circular icon buttons (`44px` / `40px`), wallet switcher pill, composer pill, filter chips, active removable filter chips, starter prompt chips, amount preset chips, `Default` badge, iOS switch track |
 
 *Exception:* User chat message bubbles use asymmetric conversational corners (`18px 18px 6px 18px`) to signal right-aligned outgoing authorship visually without adding decorative tails.
 
@@ -449,8 +466,9 @@ When `prefers-reduced-motion: reduce` (Web) or `AccessibilityInfo.isReduceMotion
 - **Weight Discipline:** Use `regular` weight for all chrome, form icons, navigation, and categories. Reserve `fill` weight strictly for active semantic indicators (`sparkle` AI badge, live `microphone` badge, status bar Wi-Fi).
 - **Canonical Domain Icon Map:**
   - Wallets: `bank` (`BANK`), `device-mobile` (`E_WALLET`), `money` (`CASH`), `squares-four` (`OTHER`), `wallet` (general)
-  - Categories: `coffee` / `fork-knife` (`FOODS_DRINKS`), `shopping-bag` (`SHOPPING` / `GROCERIES`), `car` (`TRANSPORT`), `lightning` (`BILLS_UTILITIES`), `briefcase` (`SALARY` / `FREELANCE`)
-  - Actions: `sidebar-simple` (Sessions), `note-pencil` (New Chat), `microphone` (Voice), `arrow-up` (Send), `pencil-simple` (Edit), `trash` (Delete), `eye` / `eye-slash` (Privacy Mask), `fingerprint` (Biometrics)
+  - Categories (Expense): `coffee` / `fork-knife` (`FOODS_DRINKS`), `shopping-cart` (`GROCERIES`), `car` (`TRANSPORT`), `lightning` (`BILLS_UTILITIES`), `shopping-bag` (`SHOPPING`), `heartbeat` (`HEALTH`), `film-slate` (`ENTERTAINMENT`), `repeat` (`SUBSCRIPTIONS`), `receipt` (`OTHER_EXPENSE`)
+  - Categories (Income): `briefcase` (`SALARY`), `laptop` (`FREELANCE`), `gift` (`BONUS_GIFT`), `arrow-counter-clockwise` (`REFUND`), `coins` (`OTHER_INCOME`)
+  - Actions: `sidebar-simple` (Sessions), `note-pencil` (New Chat), `receipt` (Transactions Ledger), `sliders-horizontal` (Filter Sheet), `calendar-blank` (Date Range), `funnel-simple` (Empty Filter State), `arrow-up-right` / `arrow-down-left` (Expense / Income Type), `microphone` (Voice), `arrow-up` (Send), `stop` (Stop Streaming), `pencil-simple` (Edit), `trash` (Delete), `eye` / `eye-slash` (Privacy Mask)
 
 ### CatatDuit Geometric Brand Mark
 A minimal `28x28` rounded-square monogram (`rx="8"`) filled with `ink-primary`:
@@ -500,9 +518,25 @@ A minimal `28x28` rounded-square monogram (`rx="8"`) filled with `ink-primary`:
 - **Session Row Card (`session-row-card`):** `14px` radius card grouped under plain timeline headers (`Today`, `Yesterday`, `Earlier This Week`). Shows session title (`14.5px / 500`), wallet tag pill, entry count, `meta-mono` timestamp, and trailing `34x34px` `Delete` icon button.
 - **Edit Bottom Sheet & Undo Toast:** Sheet slides up from bottom with `36x4px` grabber handle, `20px` top radius, `Note` + `Amount (IDR)` inputs, and `Save changes` pill CTA. Toast floats above the composer (`11px 14px`, `ink-primary` surface, `on-primary` text, high-contrast `Undo` action).
 
+### 9.5 Traditional Ledger & Manual Entry Components
+- **Ledger Controls Bar (`ledger-controls`):** Pinned below the sticky frosted header with a `1px solid border-subtle` divider. Row 1: horizontal scrollable wallet scope pills (`All wallets` + user wallets). Row 2: flexible `40px` `search-shell` (`Search notes or category...`) paired with a `40px` `date-trigger-button` (`calendar-blank` icon + active preset or short range label; shifts to `accent-soft` fill + `accent-border` + `accent` text when a date filter is active).
+- **Cashflow Summary Card (`cashflow-summary-card`):** `14px` radius hairline card (`13px 14px` padding). Top row: active wallet scope (`12.5px / 500`, `ink-secondary`) and mono date range + entry count (`11px`, `Geist Mono`, `ink-muted`). Middle 2-column split separated by a `1px x 30px` hairline: `Expense` (`-Rp` in `ink-primary`, `15.5px / 600`, `tabular-nums`) and `Income` (`+Rp` in `accent`, `15.5px / 600`, `tabular-nums`). Bottom row (`border-top: 1px solid border-subtle`): `Net cashflow` with signed `tabular-nums` total (`accent` when `>= 0`, `ink-primary` when negative).
+- **Ledger Type Strip & Removable Filter Chips:** 3-column segmented track (`14px` radius, `surface-inset`, `4px` padding) with `10px` radius segments for `All`, `Expense`, and `Income`. When Category or custom Date filters are active, display compact removable pills (`26px` height, `accent-soft`, `accent-border`, `x` icon) alongside a plain `Clear all` text button.
+- **Filter & Date Range Bottom Sheet (`filter-sheet-panel`):** Slide-up `20px` top-radius sheet with:
+  1. `Date range` preset pills (`Today`, `Last 7 days`, `This month`, `Last 30 days`, `All time`, `Custom`)
+  2. 2-column labeled `From` and `To` date inputs (`44px` height, `10px` radius, `Geist Mono`, dark-mode native `color-scheme` support)
+  3. Wrapping `Category` filter pills (scoped automatically when `Expense` or `Income` is selected)
+  4. Split footer actions: `Reset` (`button-secondary`) + live-counted `Show N entries` (`button-primary`).
+- **Manual Transaction Form (`tx-form-body`):**
+  1. 2-column `tx-type-toggle` (`Expense` uses `surface` active fill; `Income` uses `accent-soft` + `accent-border` + `accent` text).
+  2. `Amount (IDR)` hero input (`54px` height, `10px` radius, `Rp` mono prefix, `20px / 600` `tabular-nums`) + 4 context-aware quick-add presets (`+10rb`, `+25rb`, `+50rb`, `+100rb` for Expense; `+500rb`, `+1jt`, `+5jt`, `+10jt` for Income).
+  3. Horizontal `Wallet` selector chips (`40px` height, `10px` radius) with right-aligned mono live balance (`Bal Rp 642.500`) above the row.
+  4. 3-column `Category` tile grid (`10px` radius, `62px` min-height, `18px` Phosphor icon + `11.5px` label), swapping cleanly between the 9 Expense and 5 Income categories.
+  5. `Note` text input (`0/200` mono counter) and 2-column `Date` & `Time` mono inputs.
+
 ---
 
-## 10. Screen Blueprints (7 Core Flows)
+## 10. Screen Blueprints (9 Core Flows)
 
 1. **Loading Screen (`loading`):**
    - Centered CatatDuit monogram inside `72x72px` `rounded.sheet` card with subtle breathing emerald halo.
@@ -520,6 +554,7 @@ A minimal `28x28` rounded-square monogram (`rx="8"`) filled with `ink-primary`:
 5. **List Wallet (`wallets`):**
    - Sticky header: Back (`arrow-left`), `Wallets`, Add (`plus`).
    - Combined Total Balance hero (`32px / 600`, `tabular-nums`) with right-aligned `Hide`/`Show` privacy mask toggle (`eye` / `eye-slash`) and active wallet count caption.
+   - Quick entry row (`All transactions` card with `receipt` icon) linking straight to the traditional Transactions ledger.
    - Horizontal filter pills (`All`, `Bank`, `E-Wallet`, `Cash`), vertical wallet card stack (tap to switch active chat wallet), and pinned bottom `Add wallet` primary pill CTA.
 6. **Add Wallet (`add-wallet`):**
    - Sticky header: Back (`arrow-left`), `Add wallet`.
@@ -531,6 +566,16 @@ A minimal `28x28` rounded-square monogram (`rx="8"`) filled with `ink-primary`:
    - Search bar (`Search sessions...`) + horizontal scrollable Wallet Filter pills (`All wallets` + user wallets, matching `GET /api/chat/sessions?walletId=...`).
    - Timeline-grouped session rows (`Today`, `Yesterday`, `Earlier This Week`) with inline `Delete` + Undo toast reassuring `"Session deleted. Transactions remain saved."`.
    - Pinned bottom user account footer (`RP` monogram avatar, user name, email, and `Log out` icon button).
+8. **Transactions (`transactions`):**
+   - Sticky header: Back (`arrow-left`), `Transactions`, Filter Sheet trigger (`sliders-horizontal` with active `accent` dot indicator when filters are set).
+   - Pinned `ledger-controls`: Wallet scope pills (`All wallets` + user wallets), search bar, and Date Range trigger pill.
+   - Scrollable body: `cashflow-summary-card` (Expense / Income / Net cashflow), `All` / `Expense` / `Income` type strip, removable active filter chips, date-grouped `transaction-card` stacks with daily net subtotals (`meta-mono tabular`), inline `Edit` (opens prefilled manual form) and `Delete` (soft-delete dimmed state + Undo toast), and filter Empty State with `Reset filters` recovery.
+   - Interactive `Filter & Date Range` slide-up bottom sheet (date presets, custom `From`/`To` dates, category pills).
+   - Pinned bottom `Add transaction` primary pill CTA.
+9. **Add / Edit Transaction (`add-transaction`):**
+   - Sticky header: Back (`arrow-left`), `Add transaction` (or `Edit transaction` when editing from ledger).
+   - Traditional form-based tracking flow: `Expense` / `Income` toggle, `Amount (IDR)` hero input + 4 quick presets, horizontal `Wallet` selector with live balance display, 3-column `Category` grid matching the selected type, `Note` (`0/200` counter), and 2-column `Date` & `Time` inputs with inline validation.
+   - Pinned bottom `Save transaction` (or `Update transaction`) primary pill CTA that updates wallet balance and returns cleanly to `Transactions`.
 
 ---
 
@@ -543,6 +588,8 @@ A minimal `28x28` rounded-square monogram (`rx="8"`) filled with `ink-primary`:
   - Auth: Always `Log in` / `Log out` / `Create account` (never mix `Sign in` / `Sign up` / `Register now`).
   - Destructive action: Always `Delete` (never mix `Remove` or `Trash`).
   - Wallet creation: Always `Add wallet` (entry trigger) and `Create wallet` (form submit).
+  - Manual transaction entry: Always `Add transaction` (entry trigger), `Save transaction` (create submit), and `Update transaction` (edit submit).
+  - Filter recovery: Always `Reset filters` (empty state button) and `Clear all` (inline active chip bar).
 - **Concise Assistant Voice:** Assistant replies stay to 1 crisp sentence (`"Logged 2 expenses to GoPay."`) and never lecture or scold the user about spending habits.
 - **Zero Em-Dashes:** Never use em-dash (U+2014) or en-dash (U+2013) anywhere in labels, ranges, or body copy. Use `-` (`26 Nov - 2 Dec`), `·` (max 1 per metadata line), or clean spacing.
 

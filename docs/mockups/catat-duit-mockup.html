@@ -100,6 +100,7 @@
     }
 
     html[data-theme="dark"] {
+      color-scheme: dark;
       --studio-bg: #080809;
       --studio-surface: #111113;
       --studio-border: rgba(255, 255, 255, 0.09);
@@ -2240,7 +2241,464 @@
     }
 
     /* =========================================================================
-       Gallery / Storyboard View (All 7 Screens Side-by-Side like Mobbin)
+       Screen 8: Transactions Ledger (Traditional Filterable List)
+       ========================================================================= */
+
+    .ledger-controls {
+      padding: 10px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      border-bottom: 1px solid var(--border-subtle);
+      background-color: var(--app-canvas);
+      flex-shrink: 0;
+    }
+
+    .ledger-search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ledger-search-row .search-shell {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .date-trigger-btn {
+      height: 40px;
+      padding: 0 11px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .date-trigger-btn:hover {
+      background-color: var(--app-surface-inset);
+      color: var(--ink-primary);
+    }
+
+    .date-trigger-btn.has-filter {
+      border-color: var(--accent-border);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: none;
+    }
+
+    .header-filter-dot {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      width: 7px;
+      height: 7px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--app-canvas);
+    }
+
+    .ledger-body {
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cashflow-summary-card {
+      background-color: var(--app-surface);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cashflow-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cashflow-scope {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cashflow-range {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .cashflow-grid {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .cashflow-divider {
+      width: 1px;
+      height: 30px;
+      background-color: var(--border-subtle);
+    }
+
+    .cashflow-col {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .cashflow-col-label {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .cashflow-col-val {
+      font-size: 15.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cashflow-col-val.is-income {
+      color: var(--accent);
+    }
+
+    .cashflow-net-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .cashflow-net-val {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .cashflow-net-val.is-positive {
+      color: var(--accent);
+    }
+
+    .ledger-type-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 4px;
+      border-radius: var(--radius-card);
+      background-color: var(--app-surface-inset);
+      gap: 4px;
+    }
+
+    .ledger-type-btn {
+      height: 32px;
+      border-radius: var(--radius-control);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ledger-type-btn.active {
+      background-color: var(--app-surface);
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    .active-filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .active-filter-chip {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .clear-filters-btn {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 4px 6px;
+    }
+
+    .clear-filters-btn:hover {
+      color: var(--ink-primary);
+    }
+
+    .ledger-date-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ledger-date-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .ledger-date-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .ledger-date-subtotal {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .ledger-empty-state {
+      padding: 36px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ledger-empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      letter-spacing: -0.015em;
+    }
+
+    .ledger-empty-sub {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      max-width: 240px;
+    }
+
+    /* Filter & Date Range Sheet */
+    .filter-sheet-panel {
+      max-height: 82%;
+      overflow-y: auto;
+    }
+
+    .filter-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .filter-chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .date-range-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .date-input-shell {
+      height: 44px;
+      padding: 0 10px;
+    }
+
+    .date-input-shell input[type="date"],
+    .date-input-shell input[type="time"] {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .sheet-footer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    /* =========================================================================
+       Screen 9: Add / Edit Transaction (Traditional Form)
+       ========================================================================= */
+
+    .tx-form-body {
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tx-type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: var(--radius-card);
+      background-color: var(--app-surface-inset);
+      gap: 4px;
+    }
+
+    .tx-type-option {
+      height: 38px;
+      border-radius: var(--radius-control);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tx-type-option.active-expense {
+      background-color: var(--app-surface);
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    .tx-type-option.active-income {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-border);
+    }
+
+    .amount-input-hero {
+      height: 54px;
+      padding: 0 14px;
+    }
+
+    .amount-input-hero input {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .wallet-select-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .wallet-select-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .wallet-select-chip {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface);
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .wallet-select-chip.selected {
+      border-color: var(--ink-primary);
+      color: var(--ink-primary);
+      box-shadow: 0 0 0 1px var(--ink-primary);
+    }
+
+    .wallet-select-chip.selected i {
+      color: var(--accent);
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .category-tile {
+      padding: 10px 6px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      text-align: center;
+      min-height: 62px;
+    }
+
+    .category-tile i {
+      font-size: 18px;
+      color: var(--ink-muted);
+    }
+
+    .category-tile:hover {
+      background-color: var(--app-surface-inset);
+    }
+
+    .category-tile.selected {
+      border-color: var(--ink-primary);
+      color: var(--ink-primary);
+      background-color: var(--app-surface);
+      box-shadow: 0 0 0 1px var(--ink-primary);
+    }
+
+    .category-tile.selected i {
+      color: var(--ink-primary);
+    }
+
+    .category-tile.selected.is-income {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-border);
+    }
+
+    .category-tile.selected.is-income i {
+      color: var(--accent);
+    }
+
+    /* =========================================================================
+       Gallery / Storyboard View (All 9 Screens Side-by-Side like Mobbin)
        ========================================================================= */
 
     .gallery-layout {
@@ -2457,6 +2915,18 @@
         </div>
 
         <div class="panel-group">
+          <div class="panel-heading">Ledger</div>
+          <button type="button" class="screen-nav-btn" data-screen="transactions">
+            <span class="screen-nav-left"><i class="ph ph-receipt"></i>Transactions</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+          <button type="button" class="screen-nav-btn" data-screen="add-transaction">
+            <span class="screen-nav-left"><i class="ph ph-plus-circle"></i>Add Transaction</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+        </div>
+
+        <div class="panel-group">
           <div class="panel-heading">Wallets</div>
           <button type="button" class="screen-nav-btn" data-screen="wallets">
             <span class="screen-nav-left"><i class="ph ph-wallet"></i>List Wallet</span>
@@ -2518,7 +2988,7 @@
     </section>
 
     <!-- All Screens Mobbin Storyboard Mode -->
-    <section class="gallery-layout hidden" id="gallery-section" aria-label="All 7 mobile screens overview"></section>
+    <section class="gallery-layout hidden" id="gallery-section" aria-label="All 9 mobile screens overview"></section>
   </main>
 
   <script>
@@ -2680,6 +3150,160 @@
         },
       ];
 
+      const TRANSACTION_CATEGORIES = {
+        EXPENSE: [
+          { key: "FOODS_DRINKS", label: "Foods & Drinks", icon: "ph-fork-knife" },
+          { key: "GROCERIES", label: "Groceries", icon: "ph-shopping-cart" },
+          { key: "TRANSPORT", label: "Transport", icon: "ph-car" },
+          { key: "BILLS_UTILITIES", label: "Bills & Utilities", icon: "ph-lightning" },
+          { key: "SHOPPING", label: "Shopping", icon: "ph-shopping-bag" },
+          { key: "HEALTH", label: "Health", icon: "ph-heartbeat" },
+          { key: "ENTERTAINMENT", label: "Entertainment", icon: "ph-film-slate" },
+          { key: "SUBSCRIPTIONS", label: "Subscriptions", icon: "ph-repeat" },
+          { key: "OTHER_EXPENSE", label: "Other", icon: "ph-receipt" },
+        ],
+        INCOME: [
+          { key: "SALARY", label: "Salary", icon: "ph-briefcase" },
+          { key: "FREELANCE", label: "Freelance", icon: "ph-laptop" },
+          { key: "BONUS_GIFT", label: "Bonus & Gift", icon: "ph-gift" },
+          { key: "REFUND", label: "Refund", icon: "ph-arrow-counter-clockwise" },
+          { key: "OTHER_INCOME", label: "Other", icon: "ph-coins" },
+        ],
+      };
+
+      const INITIAL_LEDGER_TRANSACTIONS = [
+        {
+          id: "ltx-1",
+          type: "EXPENSE",
+          amount: 28000,
+          category: "FOODS_DRINKS",
+          categoryLabel: "Foods & Drinks",
+          icon: "ph-coffee",
+          note: "Kopi susu",
+          walletId: "wallet-gopay",
+          date: "2026-12-02",
+          time: "10:14",
+          deleted: false,
+        },
+        {
+          id: "ltx-2",
+          type: "EXPENSE",
+          amount: 5000,
+          category: "TRANSPORT",
+          categoryLabel: "Transport",
+          icon: "ph-car",
+          note: "Parkir kantor",
+          walletId: "wallet-gopay",
+          date: "2026-12-02",
+          time: "10:14",
+          deleted: false,
+        },
+        {
+          id: "ltx-3",
+          type: "EXPENSE",
+          amount: 37500,
+          category: "FOODS_DRINKS",
+          categoryLabel: "Foods & Drinks",
+          icon: "ph-fork-knife",
+          note: "Ayam bakar siang",
+          walletId: "wallet-bca",
+          date: "2026-12-02",
+          time: "12:41",
+          deleted: false,
+        },
+        {
+          id: "ltx-4",
+          type: "INCOME",
+          amount: 10000000,
+          category: "SALARY",
+          categoryLabel: "Salary",
+          icon: "ph-briefcase",
+          note: "Gaji bulanan Desember",
+          walletId: "wallet-bca",
+          date: "2026-12-01",
+          time: "08:30",
+          deleted: false,
+        },
+        {
+          id: "ltx-5",
+          type: "EXPENSE",
+          amount: 245000,
+          category: "GROCERIES",
+          categoryLabel: "Groceries",
+          icon: "ph-shopping-cart",
+          note: "Belanja mingguan Superindo",
+          walletId: "wallet-bca",
+          date: "2026-12-01",
+          time: "18:20",
+          deleted: false,
+        },
+        {
+          id: "ltx-6",
+          type: "EXPENSE",
+          amount: 85000,
+          category: "TRANSPORT",
+          categoryLabel: "Transport",
+          icon: "ph-car",
+          note: "Bensin Pertamax",
+          walletId: "wallet-cash",
+          date: "2026-11-29",
+          time: "15:10",
+          deleted: false,
+        },
+        {
+          id: "ltx-7",
+          type: "INCOME",
+          amount: 3500000,
+          category: "FREELANCE",
+          categoryLabel: "Freelance",
+          icon: "ph-laptop",
+          note: "UI redesign landing page",
+          walletId: "wallet-jago",
+          date: "2026-11-28",
+          time: "14:05",
+          deleted: false,
+        },
+        {
+          id: "ltx-8",
+          type: "EXPENSE",
+          amount: 500000,
+          category: "BILLS_UTILITIES",
+          categoryLabel: "Bills & Utilities",
+          icon: "ph-lightning",
+          note: "Token listrik PLN",
+          walletId: "wallet-jago",
+          date: "2026-11-25",
+          time: "09:40",
+          deleted: false,
+        },
+        {
+          id: "ltx-9",
+          type: "EXPENSE",
+          amount: 86900,
+          category: "SUBSCRIPTIONS",
+          categoryLabel: "Subscriptions",
+          icon: "ph-repeat",
+          note: "Spotify Family",
+          walletId: "wallet-gopay",
+          date: "2026-11-20",
+          time: "11:00",
+          deleted: false,
+        },
+        {
+          id: "ltx-10",
+          type: "EXPENSE",
+          amount: 162000,
+          category: "HEALTH",
+          categoryLabel: "Health",
+          icon: "ph-heartbeat",
+          note: "Vitamin & obat Apotek K24",
+          walletId: "wallet-cash",
+          date: "2026-11-12",
+          time: "19:15",
+          deleted: false,
+        },
+      ];
+
       const state = {
         viewMode: "interactive",
         theme: "light",
@@ -2689,6 +3313,7 @@
         wallets: INITIAL_WALLETS.map((wallet) => ({ ...wallet })),
         sessions: INITIAL_SESSIONS.map((session) => ({ ...session })),
         messages: JSON.parse(JSON.stringify(INITIAL_MESSAGES)),
+        ledgerTransactions: INITIAL_LEDGER_TRANSACTIONS.map((transaction) => ({ ...transaction })),
 
         // Screen-specific interactive states
         loadingStepIndex: 1,
@@ -2705,6 +3330,27 @@
         maskBalances: false,
         sessionSearch: "",
         sessionFilterWalletId: "ALL",
+
+        // Ledger filter state (Screen 8)
+        ledgerWalletId: "ALL",
+        ledgerType: "ALL",
+        ledgerCategory: "ALL",
+        ledgerDatePreset: "30D",
+        ledgerDateFrom: "2026-11-03",
+        ledgerDateTo: "2026-12-02",
+        ledgerSearch: "",
+        ledgerFilterSheetOpen: false,
+
+        // Traditional Add / Edit Transaction form state (Screen 9)
+        txFormEditingId: null,
+        txFormType: "EXPENSE",
+        txFormAmount: 0,
+        txFormWalletId: "wallet-gopay",
+        txFormCategory: "FOODS_DRINKS",
+        txFormNote: "",
+        txFormDate: "2026-12-02",
+        txFormTime: "16:30",
+        txFormError: "",
 
         // Add wallet form state
         newWalletName: "",
@@ -2759,6 +3405,140 @@
           default:
             return { label: "Other", icon: "ph-squares-four" };
         }
+      }
+
+      const SHORT_MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+      function GetAllCategories() {
+        return [...TRANSACTION_CATEGORIES.EXPENSE, ...TRANSACTION_CATEGORIES.INCOME];
+      }
+
+      function GetCategoryMeta(categoryKey, noteText) {
+        const found = GetAllCategories().find((item) => item.key === categoryKey);
+        if (categoryKey === "FOODS_DRINKS" && noteText && /(kopi|coffee|latte|matcha|teh|tea)/i.test(noteText)) {
+          return { key: "FOODS_DRINKS", label: "Foods & Drinks", icon: "ph-coffee" };
+        }
+        return found || { key: "OTHER_EXPENSE", label: "Other", icon: "ph-receipt" };
+      }
+
+      function FormatIsoDateShort(isoDate) {
+        if (!isoDate) return "";
+        const parts = isoDate.split("-");
+        if (parts.length !== 3) return isoDate;
+        const monthIndex = parseInt(parts[1], 10) - 1;
+        const dayNum = parseInt(parts[2], 10);
+        return `${dayNum} ${SHORT_MONTH_NAMES[monthIndex] || "Jan"}`;
+      }
+
+      function FormatDateGroupHeading(isoDate) {
+        if (isoDate === "2026-12-02") return "Today, 2 Dec";
+        if (isoDate === "2026-12-01") return "Yesterday, 1 Dec";
+        return FormatIsoDateShort(isoDate);
+      }
+
+      function ApplyDatePreset(presetKey) {
+        state.ledgerDatePreset = presetKey;
+        if (presetKey === "TODAY") {
+          state.ledgerDateFrom = "2026-12-02";
+          state.ledgerDateTo = "2026-12-02";
+        } else if (presetKey === "7D") {
+          state.ledgerDateFrom = "2026-11-26";
+          state.ledgerDateTo = "2026-12-02";
+        } else if (presetKey === "MONTH") {
+          state.ledgerDateFrom = "2026-12-01";
+          state.ledgerDateTo = "2026-12-02";
+        } else if (presetKey === "30D") {
+          state.ledgerDateFrom = "2026-11-03";
+          state.ledgerDateTo = "2026-12-02";
+        } else if (presetKey === "ALL") {
+          state.ledgerDateFrom = "";
+          state.ledgerDateTo = "";
+        }
+      }
+
+      function GetDateRangeDisplayLabel(isPreview) {
+        const preset = isPreview ? "30D" : state.ledgerDatePreset;
+        const from = isPreview ? "2026-11-03" : state.ledgerDateFrom;
+        const to = isPreview ? "2026-12-02" : state.ledgerDateTo;
+        if (preset === "TODAY") return "Today";
+        if (preset === "7D") return "Last 7 days";
+        if (preset === "MONTH") return "This month";
+        if (preset === "30D") return "Last 30 days";
+        if (preset === "ALL") return "All time";
+        if (from && to) return `${FormatIsoDateShort(from)} - ${FormatIsoDateShort(to)}`;
+        if (from) return `From ${FormatIsoDateShort(from)}`;
+        if (to) return `Until ${FormatIsoDateShort(to)}`;
+        return "Custom";
+      }
+
+      function GetDateRangeMonoLabel(isPreview) {
+        const preset = isPreview ? "30D" : state.ledgerDatePreset;
+        const from = isPreview ? "2026-11-03" : state.ledgerDateFrom;
+        const to = isPreview ? "2026-12-02" : state.ledgerDateTo;
+        if (preset === "ALL") return "All dates";
+        if (from && to) {
+          return from === to ? FormatIsoDateShort(from) : `${FormatIsoDateShort(from)} - ${FormatIsoDateShort(to)}`;
+        }
+        if (from) return `From ${FormatIsoDateShort(from)}`;
+        if (to) return `Until ${FormatIsoDateShort(to)}`;
+        return "All dates";
+      }
+
+      function GetFilteredLedgerTransactions(isPreview) {
+        const walletId = isPreview ? "ALL" : state.ledgerWalletId;
+        const type = isPreview ? "ALL" : state.ledgerType;
+        const category = isPreview ? "ALL" : state.ledgerCategory;
+        const dateFrom = isPreview ? "2026-11-03" : state.ledgerDateFrom;
+        const dateTo = isPreview ? "2026-12-02" : state.ledgerDateTo;
+        const search = (isPreview ? "" : state.ledgerSearch).trim().toLowerCase();
+
+        return state.ledgerTransactions
+          .filter((transaction) => {
+            if (walletId !== "ALL" && transaction.walletId !== walletId) return false;
+            if (type !== "ALL" && transaction.type !== type) return false;
+            if (category !== "ALL" && transaction.category !== category) return false;
+            if (dateFrom && transaction.date < dateFrom) return false;
+            if (dateTo && transaction.date > dateTo) return false;
+            if (search) {
+              const wallet = GetWalletById(transaction.walletId);
+              const haystack = `${transaction.note} ${transaction.categoryLabel} ${wallet.name}`.toLowerCase();
+              if (!haystack.includes(search)) return false;
+            }
+            return true;
+          })
+          .sort((first, second) => {
+            const firstKey = `${first.date}T${first.time}`;
+            const secondKey = `${second.date}T${second.time}`;
+            return secondKey.localeCompare(firstKey);
+          });
+      }
+
+      function OpenNewTransactionForm() {
+        state.txFormEditingId = null;
+        state.txFormType = "EXPENSE";
+        state.txFormAmount = 0;
+        state.txFormWalletId = state.ledgerWalletId !== "ALL" ? state.ledgerWalletId : state.activeWalletId;
+        state.txFormCategory = "FOODS_DRINKS";
+        state.txFormNote = "";
+        state.txFormDate = "2026-12-02";
+        state.txFormTime = "16:30";
+        state.txFormError = "";
+        NavigateTo("add-transaction");
+      }
+
+      function OpenEditLedgerForm(txId) {
+        const target = state.ledgerTransactions.find((item) => item.id === txId);
+        if (!target) return;
+        state.txFormEditingId = target.id;
+        state.txFormType = target.type;
+        state.txFormAmount = target.amount;
+        state.txFormWalletId = target.walletId;
+        state.txFormCategory = target.category;
+        state.txFormNote = target.note;
+        state.txFormDate = target.date;
+        state.txFormTime = target.time;
+        state.txFormError = "";
+        NavigateTo("add-transaction");
       }
 
       function RenderBrandMarkSvg(size) {
@@ -3313,6 +4093,19 @@
                   <div class="balance-sub-caption">${state.wallets.length} active wallets in IDR</div>
                 </div>
 
+                <button type="button" class="wallet-item-card" data-goto="transactions" style="padding: 12px 14px;">
+                  <div class="wallet-item-left">
+                    <div class="wallet-type-badge" style="width: 36px; height: 36px;">
+                      <i class="ph ph-receipt"></i>
+                    </div>
+                    <div style="min-width: 0;">
+                      <div class="wallet-item-name" style="font-size: 14px;">All transactions</div>
+                      <div class="wallet-item-sub">Filter by wallet, date range, and category</div>
+                    </div>
+                  </div>
+                  <i class="ph ph-caret-right" style="font-size: 15px; color: var(--ink-muted);"></i>
+                </button>
+
                 <div class="filter-pill-row" role="tablist" aria-label="Filter wallets by type">
                   ${filters
                     .map(
@@ -3669,6 +4462,571 @@
         `;
       }
 
+      function RenderTransactionsScreen(isPreview) {
+        const activeWalletFilter = isPreview ? "ALL" : state.ledgerWalletId;
+        const activeTypeFilter = isPreview ? "ALL" : state.ledgerType;
+        const activeCategoryFilter = isPreview ? "ALL" : state.ledgerCategory;
+        const activeSearch = isPreview ? "" : state.ledgerSearch;
+        const activeDatePreset = isPreview ? "30D" : state.ledgerDatePreset;
+
+        const filtered = GetFilteredLedgerTransactions(isPreview);
+        const activeNonDeleted = filtered.filter((item) => !item.deleted);
+
+        const totalExpense = activeNonDeleted
+          .filter((item) => item.type === "EXPENSE")
+          .reduce((sum, item) => sum + item.amount, 0);
+        const totalIncome = activeNonDeleted
+          .filter((item) => item.type === "INCOME")
+          .reduce((sum, item) => sum + item.amount, 0);
+        const netFlow = totalIncome - totalExpense;
+
+        const scopeLabel =
+          activeWalletFilter === "ALL" ? "All wallets" : GetWalletById(activeWalletFilter).name;
+        const hasAdvancedFilters =
+          activeCategoryFilter !== "ALL" || activeDatePreset !== "ALL";
+        const hasRemovableChips =
+          activeCategoryFilter !== "ALL" || activeDatePreset === "CUSTOM" || activeDatePreset === "TODAY" || activeDatePreset === "7D";
+
+        const groupedByDate = [];
+        const dateMap = new Map();
+        for (const tx of filtered) {
+          if (!dateMap.has(tx.date)) {
+            const bucket = { date: tx.date, items: [] };
+            dateMap.set(tx.date, bucket);
+            groupedByDate.push(bucket);
+          }
+          dateMap.get(tx.date).items.push(tx);
+        }
+
+        const groupsHtml = groupedByDate
+          .map((group) => {
+            const dayNet = group.items
+              .filter((item) => !item.deleted)
+              .reduce((sum, item) => sum + (item.type === "INCOME" ? item.amount : -item.amount), 0);
+            const dayNetSign = dayNet > 0 ? "+" : dayNet < 0 ? "-" : "";
+
+            return `
+              <div class="ledger-date-group">
+                <div class="ledger-date-head">
+                  <span class="ledger-date-title">${FormatDateGroupHeading(group.date)}</span>
+                  <span class="ledger-date-subtotal mono tabular">${dayNetSign}${FormatIdr(Math.abs(dayNet))}</span>
+                </div>
+                <div class="tx-card-stack">
+                  ${group.items
+                    .map((tx) => {
+                      const wallet = GetWalletById(tx.walletId);
+                      const walletMeta = GetWalletTypeMeta(wallet.type);
+                      const isIncome = tx.type === "INCOME";
+                      const sign = isIncome ? "+" : "-";
+                      return `
+                        <div class="tx-card ${tx.deleted ? "is-deleted" : ""}">
+                          <div class="tx-card-main">
+                            <div class="tx-card-left">
+                              <span class="tx-cat-icon ${isIncome ? "is-income" : ""}" aria-hidden="true">
+                                <i class="ph ${tx.icon}"></i>
+                              </span>
+                              <div class="tx-info">
+                                <span class="tx-note" style="${tx.deleted ? "text-decoration: line-through;" : ""}">${EscapeHtml(tx.note)}</span>
+                                <span class="tx-meta">
+                                  <span>${EscapeHtml(tx.categoryLabel)}</span>
+                                  <span class="mono">${EscapeHtml(tx.time)}</span>
+                                </span>
+                              </div>
+                            </div>
+                            <span class="tx-amount tabular ${isIncome ? "is-income" : ""}">${sign}${FormatIdr(tx.amount)}</span>
+                          </div>
+                          <div class="tx-card-footer">
+                            <span class="tx-wallet-tag">
+                              <i class="ph ${walletMeta.icon}" style="font-size: 12px;"></i>
+                              ${EscapeHtml(wallet.name)}
+                            </span>
+                            <div class="tx-actions">
+                              ${
+                                tx.deleted
+                                  ? `<span style="font-size: 11.5px; color: var(--ink-muted);">Deleted</span>`
+                                  : `
+                                    <button type="button" class="tx-action-btn" data-edit-ledger-tx="${tx.id}">
+                                      <i class="ph ph-pencil-simple" style="font-size: 13px;"></i>
+                                      Edit
+                                    </button>
+                                    <button type="button" class="tx-action-btn delete-btn" data-delete-ledger-tx="${tx.id}">
+                                      <i class="ph ph-trash" style="font-size: 13px;"></i>
+                                      Delete
+                                    </button>
+                                  `
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        return `
+          <div class="screen-view">
+            <header class="mobile-header mobile-header-frosted">
+              <button type="button" class="icon-btn-44" data-goto="wallets" aria-label="Back to wallets">
+                <i class="ph ph-arrow-left"></i>
+              </button>
+              <span class="mobile-header-title">Transactions</span>
+              <button
+                type="button"
+                class="icon-btn-44"
+                style="position: relative;"
+                data-action="open-ledger-filter"
+                aria-label="Filter transactions"
+              >
+                <i class="ph ph-sliders-horizontal"></i>
+                ${hasAdvancedFilters ? `<span class="header-filter-dot" aria-hidden="true"></span>` : ""}
+              </button>
+            </header>
+
+            <div class="ledger-controls">
+              <div class="filter-pill-row" role="tablist" aria-label="Filter transactions by wallet">
+                <button
+                  type="button"
+                  class="filter-pill ${activeWalletFilter === "ALL" ? "active" : ""}"
+                  data-ledger-wallet="ALL"
+                >
+                  All wallets
+                </button>
+                ${state.wallets
+                  .map(
+                    (wallet) => `
+                      <button
+                        type="button"
+                        class="filter-pill ${activeWalletFilter === wallet.id ? "active" : ""}"
+                        data-ledger-wallet="${wallet.id}"
+                      >
+                        ${EscapeHtml(wallet.name)}
+                      </button>
+                    `
+                  )
+                  .join("")}
+              </div>
+
+              <div class="ledger-search-row">
+                <div class="search-shell">
+                  <i class="ph ph-magnifying-glass" style="font-size: 15px; color: var(--ink-muted);"></i>
+                  <input
+                    type="search"
+                    id="ledger-search-input"
+                    value="${EscapeHtml(activeSearch)}"
+                    placeholder="Search notes or category..."
+                  />
+                </div>
+                <button
+                  type="button"
+                  class="date-trigger-btn ${activeDatePreset !== "ALL" ? "has-filter" : ""}"
+                  data-action="open-ledger-filter"
+                  aria-label="Choose date range"
+                >
+                  <i class="ph ph-calendar-blank" style="font-size: 15px;"></i>
+                  <span>${EscapeHtml(GetDateRangeDisplayLabel(isPreview))}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="mobile-scroll">
+              <div class="ledger-body">
+                <div class="cashflow-summary-card">
+                  <div class="cashflow-top-row">
+                    <span class="cashflow-scope">
+                      <i class="ph ph-wallet" style="font-size: 14px; color: var(--ink-muted);"></i>
+                      ${EscapeHtml(scopeLabel)}
+                    </span>
+                    <span class="cashflow-range mono">${EscapeHtml(GetDateRangeMonoLabel(isPreview))} · ${activeNonDeleted.length}</span>
+                  </div>
+                  <div class="cashflow-grid">
+                    <div class="cashflow-col">
+                      <span class="cashflow-col-label">Expense</span>
+                      <span class="cashflow-col-val tabular">-${FormatIdr(totalExpense)}</span>
+                    </div>
+                    <div class="cashflow-divider" aria-hidden="true"></div>
+                    <div class="cashflow-col">
+                      <span class="cashflow-col-label">Income</span>
+                      <span class="cashflow-col-val tabular is-income">+${FormatIdr(totalIncome)}</span>
+                    </div>
+                  </div>
+                  <div class="cashflow-net-row">
+                    <span>Net cashflow</span>
+                    <span class="cashflow-net-val tabular ${netFlow >= 0 ? "is-positive" : ""}">
+                      ${netFlow >= 0 ? "+" : "-"}${FormatIdr(Math.abs(netFlow))}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="ledger-type-strip" role="tablist" aria-label="Filter by transaction type">
+                  <button
+                    type="button"
+                    class="ledger-type-btn ${activeTypeFilter === "ALL" ? "active" : ""}"
+                    data-ledger-type="ALL"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    class="ledger-type-btn ${activeTypeFilter === "EXPENSE" ? "active" : ""}"
+                    data-ledger-type="EXPENSE"
+                  >
+                    Expense
+                  </button>
+                  <button
+                    type="button"
+                    class="ledger-type-btn ${activeTypeFilter === "INCOME" ? "active" : ""}"
+                    data-ledger-type="INCOME"
+                  >
+                    Income
+                  </button>
+                </div>
+
+                ${
+                  !isPreview && hasRemovableChips
+                    ? `
+                      <div class="active-filters-bar">
+                        ${
+                          activeCategoryFilter !== "ALL"
+                            ? `
+                              <button type="button" class="active-filter-chip" data-action="clear-ledger-category">
+                                <span>${EscapeHtml(GetCategoryMeta(activeCategoryFilter).label)}</span>
+                                <i class="ph ph-x" style="font-size: 11px;"></i>
+                              </button>
+                            `
+                            : ""
+                        }
+                        ${
+                          activeDatePreset === "CUSTOM" || activeDatePreset === "TODAY" || activeDatePreset === "7D"
+                            ? `
+                              <button type="button" class="active-filter-chip" data-action="clear-ledger-date">
+                                <span class="mono" style="font-size: 11px;">${EscapeHtml(GetDateRangeMonoLabel(false))}</span>
+                                <i class="ph ph-x" style="font-size: 11px;"></i>
+                              </button>
+                            `
+                            : ""
+                        }
+                        <button type="button" class="clear-filters-btn" data-action="reset-ledger-filters">
+                          Clear all
+                        </button>
+                      </div>
+                    `
+                    : ""
+                }
+
+                ${
+                  groupsHtml ||
+                  `
+                    <div class="ledger-empty-state">
+                      <i class="ph ph-funnel-simple" style="font-size: 26px; color: var(--ink-muted);"></i>
+                      <div class="ledger-empty-title">No transactions found</div>
+                      <p class="ledger-empty-sub">Try widening the date range, switching wallet, or clearing active filters.</p>
+                      <button type="button" class="btn-secondary" style="width: auto; height: 38px; padding: 0 16px;" data-action="reset-ledger-filters">
+                        Reset filters
+                      </button>
+                    </div>
+                  `
+                }
+              </div>
+            </div>
+
+            <div class="wallet-bottom-bar">
+              <button type="button" class="btn-primary" data-action="open-add-transaction">
+                <i class="ph ph-plus" style="font-size: 16px;"></i>
+                Add transaction
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderLedgerFilterSheet() {
+        if (!state.ledgerFilterSheetOpen || state.currentScreen !== "transactions") return "";
+
+        const datePresets = [
+          { key: "TODAY", label: "Today" },
+          { key: "7D", label: "Last 7 days" },
+          { key: "MONTH", label: "This month" },
+          { key: "30D", label: "Last 30 days" },
+          { key: "ALL", label: "All time" },
+          { key: "CUSTOM", label: "Custom" },
+        ];
+
+        const categoriesToShow =
+          state.ledgerType === "INCOME"
+            ? TRANSACTION_CATEGORIES.INCOME
+            : state.ledgerType === "EXPENSE"
+              ? TRANSACTION_CATEGORIES.EXPENSE
+              : GetAllCategories();
+
+        const previewCount = GetFilteredLedgerTransactions(false).length;
+
+        return `
+          <div class="sheet-backdrop" id="ledger-filter-backdrop">
+            <div class="sheet-panel filter-sheet-panel" role="dialog" aria-modal="true" aria-label="Filter transactions">
+              <div class="sheet-handle"></div>
+              <div class="sheet-header">
+                <h2 class="sheet-title">Filter transactions</h2>
+                <button type="button" class="icon-btn-44" data-action="close-ledger-filter" aria-label="Close filters">
+                  <i class="ph ph-x"></i>
+                </button>
+              </div>
+
+              <div class="filter-section">
+                <span class="field-label">Date range</span>
+                <div class="filter-chip-wrap">
+                  ${datePresets
+                    .map(
+                      (preset) => `
+                        <button
+                          type="button"
+                          class="filter-pill ${state.ledgerDatePreset === preset.key ? "active" : ""}"
+                          data-ledger-date-preset="${preset.key}"
+                        >
+                          ${preset.label}
+                        </button>
+                      `
+                    )
+                    .join("")}
+                </div>
+
+                <div class="date-range-inputs">
+                  <div class="field-group">
+                    <label class="field-label" for="ledger-date-from">From</label>
+                    <div class="input-shell date-input-shell">
+                      <input id="ledger-date-from" type="date" value="${EscapeHtml(state.ledgerDateFrom)}" />
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="ledger-date-to">To</label>
+                    <div class="input-shell date-input-shell">
+                      <input id="ledger-date-to" type="date" value="${EscapeHtml(state.ledgerDateTo)}" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="filter-section">
+                <span class="field-label">Category</span>
+                <div class="filter-chip-wrap">
+                  <button
+                    type="button"
+                    class="filter-pill ${state.ledgerCategory === "ALL" ? "active" : ""}"
+                    data-ledger-category="ALL"
+                  >
+                    All categories
+                  </button>
+                  ${categoriesToShow
+                    .map(
+                      (cat) => `
+                        <button
+                          type="button"
+                          class="filter-pill ${state.ledgerCategory === cat.key ? "active" : ""}"
+                          data-ledger-category="${cat.key}"
+                        >
+                          ${EscapeHtml(cat.label)}
+                        </button>
+                      `
+                    )
+                    .join("")}
+                </div>
+              </div>
+
+              <div class="sheet-footer-actions">
+                <button type="button" class="btn-secondary" data-action="reset-ledger-filters">
+                  Reset
+                </button>
+                <button type="button" class="btn-primary" data-action="close-ledger-filter">
+                  Show ${previewCount} ${previewCount === 1 ? "entry" : "entries"}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderAddTransactionScreen(isPreview) {
+        const isEditing = !isPreview && state.txFormEditingId !== null;
+        const selectedType = isPreview ? "EXPENSE" : state.txFormType;
+        const selectedWalletId = isPreview ? "wallet-gopay" : state.txFormWalletId;
+        const selectedWallet = GetWalletById(selectedWalletId);
+        const selectedCategory = isPreview ? "FOODS_DRINKS" : state.txFormCategory;
+        const amountVal = isPreview ? 45000 : state.txFormAmount;
+        const noteVal = isPreview ? "Makan siang soto betawi" : state.txFormNote;
+        const dateVal = isPreview ? "2026-12-02" : state.txFormDate;
+        const timeVal = isPreview ? "12:30" : state.txFormTime;
+        const formError = isPreview ? "" : state.txFormError;
+
+        const categories = TRANSACTION_CATEGORIES[selectedType];
+        const presets =
+          selectedType === "INCOME"
+            ? [
+                { label: "+500rb", amount: 500000 },
+                { label: "+1jt", amount: 1000000 },
+                { label: "+5jt", amount: 5000000 },
+                { label: "+10jt", amount: 10000000 },
+              ]
+            : [
+                { label: "+10rb", amount: 10000 },
+                { label: "+25rb", amount: 25000 },
+                { label: "+50rb", amount: 50000 },
+                { label: "+100rb", amount: 100000 },
+              ];
+
+        return `
+          <div class="screen-view">
+            <header class="mobile-header mobile-header-frosted">
+              <button type="button" class="icon-btn-44" data-goto="transactions" aria-label="Back to transactions">
+                <i class="ph ph-arrow-left"></i>
+              </button>
+              <span class="mobile-header-title">${isEditing ? "Edit transaction" : "Add transaction"}</span>
+              <span style="width: 44px;"></span>
+            </header>
+
+            <div class="mobile-scroll">
+              <form class="tx-form-body" id="manual-tx-form" novalidate>
+                <div class="tx-type-toggle" role="tablist" aria-label="Transaction type">
+                  <button
+                    type="button"
+                    class="tx-type-option ${selectedType === "EXPENSE" ? "active-expense" : ""}"
+                    data-tx-form-type="EXPENSE"
+                  >
+                    <i class="ph ph-arrow-up-right" style="font-size: 15px;"></i>
+                    Expense
+                  </button>
+                  <button
+                    type="button"
+                    class="tx-type-option ${selectedType === "INCOME" ? "active-income" : ""}"
+                    data-tx-form-type="INCOME"
+                  >
+                    <i class="ph ph-arrow-down-left" style="font-size: 15px;"></i>
+                    Income
+                  </button>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="tx-form-amount">Amount (IDR)</label>
+                  <div class="input-shell amount-input-hero ${formError && amountVal <= 0 ? "has-error" : ""}">
+                    <span class="currency-prefix">Rp</span>
+                    <input
+                      id="tx-form-amount"
+                      type="text"
+                      inputmode="numeric"
+                      class="tabular"
+                      value="${amountVal > 0 ? amountVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") : ""}"
+                      placeholder="0"
+                    />
+                  </div>
+                  <div class="amount-presets">
+                    ${presets
+                      .map(
+                        (preset) => `
+                          <button type="button" class="preset-chip" data-tx-form-preset="${preset.amount}">
+                            ${preset.label}
+                          </button>
+                        `
+                      )
+                      .join("")}
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <div class="field-label-row">
+                    <span class="field-label">Wallet</span>
+                    <span class="field-counter tabular">Bal ${FormatIdrUnmasked(selectedWallet.balance)}</span>
+                  </div>
+                  <div class="wallet-select-strip" role="radiogroup" aria-label="Select wallet">
+                    ${state.wallets
+                      .map((wallet) => {
+                        const meta = GetWalletTypeMeta(wallet.type);
+                        const isSelected = wallet.id === selectedWalletId;
+                        return `
+                          <button
+                            type="button"
+                            class="wallet-select-chip ${isSelected ? "selected" : ""}"
+                            data-tx-form-wallet="${wallet.id}"
+                          >
+                            <i class="ph ${meta.icon}" style="font-size: 15px;"></i>
+                            <span>${EscapeHtml(wallet.name)}</span>
+                          </button>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label">Category</span>
+                  <div class="category-grid">
+                    ${categories
+                      .map((cat) => {
+                        const isSelected = cat.key === selectedCategory;
+                        return `
+                          <button
+                            type="button"
+                            class="category-tile ${isSelected ? "selected" : ""} ${selectedType === "INCOME" ? "is-income" : ""}"
+                            data-tx-form-category="${cat.key}"
+                          >
+                            <i class="ph ${cat.icon}"></i>
+                            <span>${EscapeHtml(cat.label)}</span>
+                          </button>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <div class="field-label-row">
+                    <label class="field-label" for="tx-form-note">Note</label>
+                    <span class="field-counter" id="tx-form-note-counter">${noteVal.length}/200</span>
+                  </div>
+                  <div class="input-shell ${formError && noteVal.trim().length === 0 ? "has-error" : ""}">
+                    <input
+                      id="tx-form-note"
+                      type="text"
+                      maxlength="200"
+                      value="${EscapeHtml(noteVal)}"
+                      placeholder="e.g. Kopi susu, Parkir, Gajian"
+                    />
+                  </div>
+                </div>
+
+                <div class="date-range-inputs">
+                  <div class="field-group">
+                    <label class="field-label" for="tx-form-date">Date</label>
+                    <div class="input-shell date-input-shell">
+                      <input id="tx-form-date" type="date" value="${EscapeHtml(dateVal)}" />
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="tx-form-time">Time</label>
+                    <div class="input-shell date-input-shell">
+                      <input id="tx-form-time" type="time" value="${EscapeHtml(timeVal)}" />
+                    </div>
+                  </div>
+                </div>
+
+                ${
+                  formError
+                    ? `<div class="field-error"><i class="ph ph-warning-circle"></i><span>${EscapeHtml(formError)}</span></div>`
+                    : ""
+                }
+              </form>
+            </div>
+
+            <div class="wallet-bottom-bar">
+              <button type="submit" form="manual-tx-form" class="btn-primary">
+                ${isEditing ? "Update transaction" : "Save transaction"}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
       function RenderScreenByKey(screenKey, isPreview) {
         switch (screenKey) {
           case "loading":
@@ -3685,6 +5043,10 @@
             return RenderAddWalletScreen(isPreview);
           case "sessions":
             return RenderSessionsScreen(isPreview);
+          case "transactions":
+            return RenderTransactionsScreen(isPreview);
+          case "add-transaction":
+            return RenderAddTransactionScreen(isPreview);
           default:
             return RenderChatScreen(isPreview);
         }
@@ -3753,6 +5115,27 @@
             desc: "Chronological sessions filterable by wallet and search query. Deleting a session keeps logged transactions intact.",
             controls: `
               <button type="button" class="inspector-chip" data-action="create-session">New session</button>
+            `,
+          },
+          transactions: {
+            title: "Transactions Ledger",
+            desc: "Traditional filterable ledger scoped by user and wallet, with date range presets, custom dates, category chips, cashflow summary, and inline Edit/Delete.",
+            controls: `
+              <button type="button" class="inspector-chip ${state.ledgerWalletId === "ALL" ? "active" : ""}" data-inspect="ledger-all-wallets">All wallets</button>
+              <button type="button" class="inspector-chip ${state.ledgerWalletId === "wallet-gopay" ? "active" : ""}" data-inspect="ledger-gopay">GoPay only</button>
+              <button type="button" class="inspector-chip ${state.ledgerFilterSheetOpen ? "active" : ""}" data-inspect="ledger-toggle-sheet">Filter sheet</button>
+              <button type="button" class="inspector-chip" data-inspect="ledger-empty">Empty result</button>
+              <button type="button" class="inspector-chip" data-goto="add-transaction">Add form</button>
+            `,
+          },
+          "add-transaction": {
+            title: "Add Transaction Form",
+            desc: "Traditional manual tracking form with Expense/Income switch, IDR presets, wallet selector with live balance, category grid, note, and date/time inputs.",
+            controls: `
+              <button type="button" class="inspector-chip ${state.txFormType === "EXPENSE" ? "active" : ""}" data-inspect="txform-expense">Expense</button>
+              <button type="button" class="inspector-chip ${state.txFormType === "INCOME" ? "active" : ""}" data-inspect="txform-income">Income</button>
+              <button type="button" class="inspector-chip" data-inspect="txform-prefill">Prefill sample</button>
+              <button type="button" class="inspector-chip ${state.txFormError ? "active" : ""}" data-inspect="txform-error">Error state</button>
             `,
           },
         };
@@ -3876,24 +5259,27 @@
             parsed.wallet.balance = Math.max(0, parsed.wallet.balance - parsed.amount);
           }
 
+          const createdTx = {
+            id: "tx-" + Date.now(),
+            type: parsed.isIncome ? "INCOME" : "EXPENSE",
+            amount: parsed.amount,
+            category: parsed.isIncome ? "SALARY" : "FOODS_DRINKS",
+            categoryLabel: parsed.categoryLabel,
+            icon: parsed.icon,
+            note: parsed.note,
+            walletId: parsed.wallet.id,
+            date: "2026-12-02",
+            time: `${hh}:${mm}`,
+            deleted: false,
+          };
+
+          state.ledgerTransactions.unshift({ ...createdTx });
+
           state.messages.push({
             id: "msg-ai-" + Date.now(),
             role: "ASSISTANT",
             content: `Logged 1 ${parsed.isIncome ? "income" : "expense"} to ${parsed.wallet.name}.`,
-            transactions: [
-              {
-                id: "tx-" + Date.now(),
-                type: parsed.isIncome ? "INCOME" : "EXPENSE",
-                amount: parsed.amount,
-                category: parsed.isIncome ? "SALARY" : "FOODS_DRINKS",
-                categoryLabel: parsed.categoryLabel,
-                icon: parsed.icon,
-                note: parsed.note,
-                walletId: parsed.wallet.id,
-                time: `${hh}:${mm}`,
-                deleted: false,
-              },
-            ],
+            transactions: [createdTx],
           });
         }
 
@@ -3957,6 +5343,7 @@
         StopLoadingSimulation();
         state.chatVoiceMode = false;
         state.editingTxId = null;
+        state.ledgerFilterSheetOpen = false;
         state.currentScreen = screenKey;
 
         document.querySelectorAll(".screen-nav-btn").forEach((btn) => {
@@ -3991,6 +5378,7 @@
         viewport.innerHTML =
           RenderScreenByKey(state.currentScreen, false) +
           RenderEditTransactionSheet() +
+          RenderLedgerFilterSheet() +
           toastHtml;
 
         BindPhoneEvents();
@@ -4005,9 +5393,11 @@
           { key: "login", label: "Login" },
           { key: "register", label: "Register" },
           { key: "chat", label: "Home Chat" },
+          { key: "sessions", label: "Chat Session List" },
+          { key: "transactions", label: "Transactions" },
+          { key: "add-transaction", label: "Add Transaction" },
           { key: "wallets", label: "List Wallet" },
           { key: "add-wallet", label: "Add Wallet" },
-          { key: "sessions", label: "Chat Session List" },
         ];
 
         gallery.innerHTML = screens
@@ -4354,6 +5744,263 @@
           });
         });
 
+        // Ledger (Screen 8) filters, search, date range, edit, delete
+        const ledgerSearchInput = viewport.querySelector("#ledger-search-input");
+        if (ledgerSearchInput) {
+          ledgerSearchInput.addEventListener("input", () => {
+            const cursorPos = ledgerSearchInput.selectionStart;
+            state.ledgerSearch = ledgerSearchInput.value;
+            RenderInteractivePhone();
+            const freshInput = document.getElementById("ledger-search-input");
+            if (freshInput) {
+              freshInput.focus();
+              freshInput.setSelectionRange(cursorPos, cursorPos);
+            }
+          });
+        }
+
+        viewport.querySelectorAll("[data-ledger-wallet]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.ledgerWalletId = btn.dataset.ledgerWallet;
+            RenderInteractivePhone();
+            RenderInspector();
+          });
+        });
+
+        viewport.querySelectorAll("[data-ledger-type]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.ledgerType = btn.dataset.ledgerType;
+            if (state.ledgerType !== "ALL" && state.ledgerCategory !== "ALL") {
+              const validKeys = TRANSACTION_CATEGORIES[state.ledgerType].map((cat) => cat.key);
+              if (!validKeys.includes(state.ledgerCategory)) {
+                state.ledgerCategory = "ALL";
+              }
+            }
+            RenderInteractivePhone();
+          });
+        });
+
+        viewport.querySelectorAll("[data-ledger-date-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            ApplyDatePreset(btn.dataset.ledgerDatePreset);
+            RenderInteractivePhone();
+          });
+        });
+
+        const ledgerDateFromInput = viewport.querySelector("#ledger-date-from");
+        if (ledgerDateFromInput) {
+          ledgerDateFromInput.addEventListener("change", () => {
+            state.ledgerDateFrom = ledgerDateFromInput.value;
+            state.ledgerDatePreset = "CUSTOM";
+            RenderInteractivePhone();
+          });
+        }
+
+        const ledgerDateToInput = viewport.querySelector("#ledger-date-to");
+        if (ledgerDateToInput) {
+          ledgerDateToInput.addEventListener("change", () => {
+            state.ledgerDateTo = ledgerDateToInput.value;
+            state.ledgerDatePreset = "CUSTOM";
+            RenderInteractivePhone();
+          });
+        }
+
+        viewport.querySelectorAll("[data-ledger-category]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.ledgerCategory = btn.dataset.ledgerCategory;
+            RenderInteractivePhone();
+          });
+        });
+
+        const ledgerFilterBackdrop = viewport.querySelector("#ledger-filter-backdrop");
+        if (ledgerFilterBackdrop) {
+          ledgerFilterBackdrop.addEventListener("click", (event) => {
+            if (event.target === ledgerFilterBackdrop) {
+              state.ledgerFilterSheetOpen = false;
+              RenderInteractivePhone();
+              RenderInspector();
+            }
+          });
+        }
+
+        viewport.querySelectorAll("[data-edit-ledger-tx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            OpenEditLedgerForm(btn.dataset.editLedgerTx);
+          });
+        });
+
+        viewport.querySelectorAll("[data-delete-ledger-tx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetId = btn.dataset.deleteLedgerTx;
+            const targetTx = state.ledgerTransactions.find((item) => item.id === targetId);
+            if (!targetTx || targetTx.deleted) return;
+            const wallet = GetWalletById(targetTx.walletId);
+            targetTx.deleted = true;
+            if (targetTx.type === "INCOME") {
+              wallet.balance = Math.max(0, wallet.balance - targetTx.amount);
+            } else {
+              wallet.balance += targetTx.amount;
+            }
+            ShowToast(`Deleted "${targetTx.note}".`, () => {
+              targetTx.deleted = false;
+              if (targetTx.type === "INCOME") {
+                wallet.balance += targetTx.amount;
+              } else {
+                wallet.balance = Math.max(0, wallet.balance - targetTx.amount);
+              }
+              state.toast = null;
+              RenderInteractivePhone();
+            });
+          });
+        });
+
+        // Traditional Add / Edit Transaction Form (Screen 9)
+        viewport.querySelectorAll("[data-tx-form-type]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextType = btn.dataset.txFormType;
+            if (state.txFormType === nextType) return;
+            state.txFormType = nextType;
+            const validCategories = TRANSACTION_CATEGORIES[nextType];
+            if (!validCategories.some((cat) => cat.key === state.txFormCategory)) {
+              state.txFormCategory = validCategories[0].key;
+            }
+            state.txFormError = "";
+            RenderInteractivePhone();
+            RenderInspector();
+          });
+        });
+
+        const txFormAmountInput = viewport.querySelector("#tx-form-amount");
+        if (txFormAmountInput) {
+          txFormAmountInput.addEventListener("input", () => {
+            const digitsOnly = txFormAmountInput.value.replace(/\D/g, "");
+            state.txFormAmount = digitsOnly ? parseInt(digitsOnly, 10) : 0;
+            state.txFormError = "";
+            txFormAmountInput.value =
+              state.txFormAmount > 0
+                ? state.txFormAmount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+                : "";
+          });
+        }
+
+        viewport.querySelectorAll("[data-tx-form-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.txFormAmount += parseInt(btn.dataset.txFormPreset, 10);
+            state.txFormError = "";
+            RenderInteractivePhone();
+          });
+        });
+
+        viewport.querySelectorAll("[data-tx-form-wallet]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.txFormWalletId = btn.dataset.txFormWallet;
+            RenderInteractivePhone();
+          });
+        });
+
+        viewport.querySelectorAll("[data-tx-form-category]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.txFormCategory = btn.dataset.txFormCategory;
+            RenderInteractivePhone();
+          });
+        });
+
+        const txFormNoteInput = viewport.querySelector("#tx-form-note");
+        if (txFormNoteInput) {
+          txFormNoteInput.addEventListener("input", () => {
+            state.txFormNote = txFormNoteInput.value;
+            state.txFormError = "";
+            const counter = viewport.querySelector("#tx-form-note-counter");
+            if (counter) {
+              counter.textContent = `${state.txFormNote.length}/200`;
+            }
+          });
+        }
+
+        const txFormDateInput = viewport.querySelector("#tx-form-date");
+        if (txFormDateInput) {
+          txFormDateInput.addEventListener("change", () => {
+            state.txFormDate = txFormDateInput.value || "2026-12-02";
+          });
+        }
+
+        const txFormTimeInput = viewport.querySelector("#tx-form-time");
+        if (txFormTimeInput) {
+          txFormTimeInput.addEventListener("change", () => {
+            state.txFormTime = txFormTimeInput.value || "16:30";
+          });
+        }
+
+        const manualTxForm = viewport.querySelector("#manual-tx-form");
+        if (manualTxForm) {
+          manualTxForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            if (state.txFormAmount <= 0) {
+              state.txFormError = "Amount must be greater than Rp 0.";
+              RenderInteractivePhone();
+              RenderInspector();
+              return;
+            }
+            const trimmedNote = state.txFormNote.trim();
+            if (!trimmedNote) {
+              state.txFormError = "Please enter a short description for this transaction.";
+              RenderInteractivePhone();
+              RenderInspector();
+              return;
+            }
+
+            const catMeta = GetCategoryMeta(state.txFormCategory, trimmedNote);
+            const targetWallet = GetWalletById(state.txFormWalletId);
+
+            if (state.txFormEditingId) {
+              const existing = state.ledgerTransactions.find((item) => item.id === state.txFormEditingId);
+              if (existing) {
+                const previousWallet = GetWalletById(existing.walletId);
+                previousWallet.balance += existing.type === "INCOME" ? -existing.amount : existing.amount;
+
+                existing.type = state.txFormType;
+                existing.amount = state.txFormAmount;
+                existing.walletId = state.txFormWalletId;
+                existing.category = state.txFormCategory;
+                existing.categoryLabel = catMeta.label;
+                existing.icon = catMeta.icon;
+                existing.note = trimmedNote;
+                existing.date = state.txFormDate || "2026-12-02";
+                existing.time = state.txFormTime || "16:30";
+
+                targetWallet.balance += existing.type === "INCOME" ? existing.amount : -existing.amount;
+              }
+              state.txFormEditingId = null;
+              state.txFormError = "";
+              NavigateTo("transactions");
+              ShowToast("Transaction updated.");
+              return;
+            }
+
+            const newTx = {
+              id: "ltx-" + Date.now(),
+              type: state.txFormType,
+              amount: state.txFormAmount,
+              category: state.txFormCategory,
+              categoryLabel: catMeta.label,
+              icon: catMeta.icon,
+              note: trimmedNote,
+              walletId: state.txFormWalletId,
+              date: state.txFormDate || "2026-12-02",
+              time: state.txFormTime || "16:30",
+              deleted: false,
+            };
+
+            state.ledgerTransactions.unshift(newTx);
+            targetWallet.balance += newTx.type === "INCOME" ? newTx.amount : -newTx.amount;
+            state.txFormAmount = 0;
+            state.txFormNote = "";
+            state.txFormError = "";
+            NavigateTo("transactions");
+            ShowToast(`Saved to ${targetWallet.name}.`);
+          });
+        }
+
         // General action handlers inside phone
         viewport.querySelectorAll("[data-action]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -4417,6 +6064,31 @@
             } else if (action === "close-edit-sheet") {
               state.editingTxId = null;
               RenderInteractivePhone();
+            } else if (action === "open-ledger-filter") {
+              state.ledgerFilterSheetOpen = true;
+              RenderInteractivePhone();
+              RenderInspector();
+            } else if (action === "close-ledger-filter") {
+              state.ledgerFilterSheetOpen = false;
+              RenderInteractivePhone();
+              RenderInspector();
+            } else if (action === "clear-ledger-category") {
+              state.ledgerCategory = "ALL";
+              RenderInteractivePhone();
+            } else if (action === "clear-ledger-date") {
+              ApplyDatePreset("30D");
+              RenderInteractivePhone();
+            } else if (action === "reset-ledger-filters") {
+              state.ledgerWalletId = "ALL";
+              state.ledgerType = "ALL";
+              state.ledgerCategory = "ALL";
+              state.ledgerSearch = "";
+              ApplyDatePreset("30D");
+              state.ledgerFilterSheetOpen = false;
+              RenderInteractivePhone();
+              RenderInspector();
+            } else if (action === "open-add-transaction") {
+              OpenNewTransactionForm();
             } else if (action === "toast-undo" && state.toast && state.toast.undoHandler) {
               state.toast.undoHandler();
             }
@@ -4557,6 +6229,55 @@
           state.newWalletIsDefault = true;
           state.addWalletError = "";
           RenderInteractivePhone();
+        } else if (inspect === "ledger-all-wallets") {
+          state.ledgerWalletId = "ALL";
+          state.ledgerSearch = "";
+          ApplyDatePreset("30D");
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "ledger-gopay") {
+          state.ledgerWalletId = "wallet-gopay";
+          state.ledgerSearch = "";
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "ledger-toggle-sheet") {
+          state.ledgerFilterSheetOpen = !state.ledgerFilterSheetOpen;
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "ledger-empty") {
+          state.ledgerSearch = "tiket pesawat";
+          state.ledgerFilterSheetOpen = false;
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "txform-expense") {
+          state.txFormType = "EXPENSE";
+          state.txFormCategory = "FOODS_DRINKS";
+          state.txFormError = "";
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "txform-income") {
+          state.txFormType = "INCOME";
+          state.txFormCategory = "SALARY";
+          state.txFormError = "";
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "txform-prefill") {
+          state.txFormType = "EXPENSE";
+          state.txFormAmount = 45000;
+          state.txFormWalletId = "wallet-gopay";
+          state.txFormCategory = "FOODS_DRINKS";
+          state.txFormNote = "Makan siang soto betawi";
+          state.txFormDate = "2026-12-02";
+          state.txFormTime = "12:30";
+          state.txFormError = "";
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "txform-error") {
+          state.txFormAmount = 0;
+          state.txFormNote = "";
+          state.txFormError = "Amount must be greater than Rp 0.";
+          RenderInteractivePhone();
+          RenderInspector();
         }
       });
 
@@ -4568,7 +6289,17 @@
         : prefersDark
           ? "dark"
           : "light";
-      const validScreens = ["loading", "login", "register", "chat", "wallets", "add-wallet", "sessions"];
+      const validScreens = [
+        "loading",
+        "login",
+        "register",
+        "chat",
+        "wallets",
+        "add-wallet",
+        "sessions",
+        "transactions",
+        "add-transaction",
+      ];
       const initialScreen = validScreens.includes(params.get("screen")) ? params.get("screen") : "chat";
       const initialMode = params.get("mode") === "gallery" ? "gallery" : "interactive";
 
