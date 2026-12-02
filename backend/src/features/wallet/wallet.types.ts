@@ -4,7 +4,7 @@ export interface WalletResponse {
   id: string;
   name: string;
   type: WalletType;
-  balance: number;
+  balance: bigint;
   isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;

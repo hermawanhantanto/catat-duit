@@ -20,3 +20,9 @@ export const createWalletSchema = zod.object({
 });
 
 export type CreateWalletInput = zod.infer<typeof createWalletSchema>;
+
+export const getWalletsByUserIdParamsSchema = zod.object({
+  userId: zod.uuid("Invalid userId"),
+});
+
+export type GetWalletsByUserIdParams = zod.infer<typeof getWalletsByUserIdParamsSchema>;

@@ -3,6 +3,27 @@ import { AppError } from "../../utils/app-error.js";
 import { type WalletResponse } from "./wallet.types.js";
 import { type CreateWalletInput } from "./wallet.validator.js";
 
+const walletSelect = {
+  id: true,
+  name: true,
+  type: true,
+  balance: true,
+  isDefault: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+export async function GetWalletsByUserId(userId: string): Promise<WalletResponse[]> {
+  return prisma.wallet.findMany({
+    where: {
+      userId,
+      deletedAt: null,
+    },
+    orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
+    select: walletSelect,
+  });
+}
+
 export async function CreateWallet(
   userId: string,
   input: CreateWalletInput,
@@ -32,7 +53,7 @@ export async function CreateWallet(
 
   const shouldBeDefault = activeWalletCount === 0 ? true : (input.isDefault ?? false);
 
-  const wallet = await prisma.$transaction(async (transactionClient) => {
+  return prisma.$transaction(async (transactionClient) => {
     if (shouldBeDefault && activeWalletCount > 0) {
       await transactionClient.wallet.updateMany({
         where: {
@@ -54,25 +75,7 @@ export async function CreateWallet(
         balance: BigInt(input.initialBalance),
         isDefault: shouldBeDefault,
       },
-      select: {
-        id: true,
-        name: true,
-        type: true,
-        balance: true,
-        isDefault: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      select: walletSelect,
     });
   });
-
-  return {
-    id: wallet.id,
-    name: wallet.name,
-    type: wallet.type,
-    balance: Number(wallet.balance),
-    isDefault: wallet.isDefault,
-    createdAt: wallet.createdAt,
-    updatedAt: wallet.updatedAt,
-  };
 }
