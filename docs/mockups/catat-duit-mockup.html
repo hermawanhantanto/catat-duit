@@ -1,0 +1,4583 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatatDuit - Mobile UI Mockup Suite</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css"
+  />
+
+  <style>
+    /* =========================================================================
+       CatatDuit Unified Design Tokens
+       Synthesized from Vercel (Geist + surface ladder), Anthropic (snappy motion
+       + calm contrast), Apple (44px ergonomics + frosted chrome), Stripe
+       (tabular-nums financial precision), OpenAI (full-width assistant stream),
+       and Notion (sober structured list geometry).
+       ========================================================================= */
+
+    :root {
+      --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      /* Shape Consistency Lock: strictly 10 / 14 / 20 / 9999 */
+      --radius-control: 10px;
+      --radius-card: 14px;
+      --radius-sheet: 20px;
+      --radius-pill: 9999px;
+
+      /* Motion (Anthropic / Apple ease-out) */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --dur-fast: 140ms;
+      --dur-base: 220ms;
+      --dur-slow: 360ms;
+
+      /* Z-index layers */
+      --z-base: 1;
+      --z-sticky: 20;
+      --z-sheet: 40;
+      --z-toast: 60;
+      --z-studio-bar: 80;
+
+      /* Light Mode Surface Ladder (off-white canvas, near-black ink) */
+      --studio-bg: #efeff2;
+      --studio-surface: #f8f8f9;
+      --studio-border: rgba(20, 20, 22, 0.08);
+
+      --app-canvas: #f8f8f9;
+      --app-surface: #fdfdfe;
+      --app-surface-inset: #f1f1f4;
+      --app-surface-hover: #eaeaee;
+      --app-frosted: rgba(248, 248, 249, 0.84);
+      --app-frosted-card: rgba(253, 253, 254, 0.88);
+
+      --ink-primary: #141416;
+      --ink-secondary: #52525b;
+      --ink-muted: #666670;
+      --ink-placeholder: #6b6b75;
+      --ink-on-primary: #fafafb;
+
+      --border-subtle: rgba(20, 20, 22, 0.08);
+      --border-strong: rgba(20, 20, 22, 0.16);
+
+      /* Single Locked Brand Accent: Signal Emerald (WCAG AA >= 4.7:1) */
+      --accent: #087f5b;
+      --accent-deep: #06694b;
+      --accent-soft: rgba(8, 127, 91, 0.10);
+      --accent-border: rgba(8, 127, 91, 0.24);
+      --on-accent: #fafafb;
+
+      /* Semantic Destructive / Error / Recording only */
+      --danger: #c92a2a;
+      --danger-soft: rgba(201, 42, 42, 0.09);
+      --danger-border: rgba(201, 42, 42, 0.24);
+
+      /* Whisper-soft stacked elevation (Vercel / Anthropic style, tinted neutral) */
+      --shadow-card:
+        0 0 0 1px var(--border-subtle),
+        0 1px 2px rgba(20, 20, 22, 0.04);
+      --shadow-float:
+        0 0 0 1px var(--border-subtle),
+        0 6px 18px -4px rgba(20, 20, 22, 0.09),
+        0 2px 6px -1px rgba(20, 20, 22, 0.04);
+      --shadow-device:
+        0 0 0 1px rgba(20, 20, 22, 0.12),
+        0 28px 64px -18px rgba(20, 20, 22, 0.18),
+        0 8px 20px -8px rgba(20, 20, 22, 0.08);
+    }
+
+    html[data-theme="dark"] {
+      --studio-bg: #080809;
+      --studio-surface: #111113;
+      --studio-border: rgba(255, 255, 255, 0.09);
+
+      --app-canvas: #0c0c0e;
+      --app-surface: #151518;
+      --app-surface-inset: #1d1d21;
+      --app-surface-hover: #25252b;
+      --app-frosted: rgba(12, 12, 14, 0.82);
+      --app-frosted-card: rgba(21, 21, 24, 0.88);
+
+      --ink-primary: #f4f4f6;
+      --ink-secondary: #a1a1aa;
+      --ink-muted: #8f8f9b;
+      --ink-placeholder: #8a8a96;
+      --ink-on-primary: #111113;
+
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+
+      --accent: #22c58b;
+      --accent-deep: #34d399;
+      --accent-soft: rgba(34, 197, 139, 0.14);
+      --accent-border: rgba(34, 197, 139, 0.30);
+      --on-accent: #111113;
+
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --danger-border: rgba(248, 113, 113, 0.30);
+
+      --shadow-card:
+        0 0 0 1px var(--border-subtle),
+        0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-float:
+        0 0 0 1px var(--border-subtle),
+        0 10px 28px -6px rgba(0, 0, 0, 0.48);
+      --shadow-device:
+        0 0 0 1px rgba(255, 255, 255, 0.12),
+        0 32px 72px -18px rgba(0, 0, 0, 0.72);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100dvh;
+      background-color: var(--studio-bg);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+    }
+
+    button,
+    input,
+    select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition:
+        transform var(--dur-fast) var(--ease-out),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out),
+        opacity var(--dur-fast) var(--ease-out);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* =========================================================================
+       Presentation Studio Chrome (Single-line <= 64px top bar)
+       ========================================================================= */
+
+    .studio-header {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-studio-bar);
+      height: 60px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      /* Web frosted-glass approximation (not official Apple Liquid Glass) */
+      background-color: var(--app-frosted);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border-bottom: 1px solid var(--studio-border);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .studio-header,
+      .mobile-header-frosted,
+      .composer-dock {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background-color: var(--app-canvas);
+      }
+    }
+
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .studio-brand-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .studio-brand-meta {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .segmented-control {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface-inset);
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+
+    .segmented-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .segmented-btn.active {
+      background-color: var(--app-surface);
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    .studio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .theme-toggle:hover {
+      background-color: var(--app-surface-inset);
+    }
+
+    /* =========================================================================
+       Interactive Prototype Layout
+       ========================================================================= */
+
+    .studio-main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+
+    .interactive-layout {
+      display: grid;
+      grid-template-columns: 280px minmax(393px, 1fr) 260px;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .studio-panel {
+      background-color: var(--studio-surface);
+      border: 1px solid var(--studio-border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .panel-heading {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 4px 10px 6px;
+    }
+
+    .screen-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--ink-secondary);
+      text-align: left;
+    }
+
+    .screen-nav-btn:hover {
+      background-color: var(--app-surface-inset);
+      color: var(--ink-primary);
+    }
+
+    .screen-nav-btn.active {
+      background-color: var(--app-surface);
+      color: var(--ink-primary);
+      font-weight: 500;
+      box-shadow: var(--shadow-card);
+    }
+
+    .screen-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .screen-nav-left i {
+      font-size: 17px;
+      color: var(--ink-muted);
+    }
+
+    .screen-nav-btn.active .screen-nav-left i {
+      color: var(--accent);
+    }
+
+    .inspector-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .inspector-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .inspector-desc {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    .inspector-chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .inspector-chip {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--app-surface);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .inspector-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .inspector-chip.active {
+      background-color: var(--ink-primary);
+      color: var(--ink-on-primary);
+      border-color: var(--ink-primary);
+    }
+
+    .token-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .token-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .token-swatch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .token-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-strong);
+    }
+
+    .stage-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* =========================================================================
+       iPhone 16 Pro Mobile Frame (393 x 852 logical viewport)
+       ========================================================================= */
+
+    .phone-frame {
+      position: relative;
+      width: 393px;
+      height: 852px;
+      border-radius: 50px;
+      padding: 10px;
+      background-color: #1c1c20;
+      box-shadow: var(--shadow-device);
+      flex-shrink: 0;
+    }
+
+    html[data-theme="dark"] .phone-frame {
+      background-color: #242429;
+    }
+
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 41px;
+      background-color: var(--app-canvas);
+      color: var(--ink-primary);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+    }
+
+    /* iOS Status Bar + Dynamic Island */
+    .ios-status-bar {
+      position: relative;
+      z-index: var(--z-sticky);
+      height: 50px;
+      padding: 14px 26px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      background-color: transparent;
+      user-select: none;
+    }
+
+    .ios-time {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dynamic-island {
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 112px;
+      height: 31px;
+      border-radius: 9999px;
+      background-color: #09090b;
+    }
+
+    .ios-indicators {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink-primary);
+    }
+
+    .battery-pill {
+      display: inline-flex;
+      align-items: center;
+      width: 22px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1.25px solid currentColor;
+      padding: 1.5px;
+      position: relative;
+    }
+
+    .battery-pill::after {
+      content: "";
+      position: absolute;
+      right: -3.5px;
+      top: 3px;
+      width: 2px;
+      height: 4px;
+      border-radius: 0 1px 1px 0;
+      background-color: currentColor;
+      opacity: 0.6;
+    }
+
+    .battery-fill {
+      width: 82%;
+      height: 100%;
+      border-radius: 1px;
+      background-color: currentColor;
+    }
+
+    .ios-home-indicator {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 130px;
+      height: 4.5px;
+      border-radius: 9999px;
+      background-color: var(--ink-primary);
+      opacity: 0.22;
+      z-index: var(--z-toast);
+      pointer-events: none;
+    }
+
+    .phone-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       Shared Mobile App Primitives
+       ========================================================================= */
+
+    .screen-view {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      animation: screenEnter var(--dur-base) var(--ease-out);
+    }
+
+    @keyframes screenEnter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .mobile-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .mobile-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .mobile-header {
+      height: 54px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: var(--z-sticky);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .mobile-header-frosted {
+      /* Web frosted-glass approximation (not official Apple Liquid Glass) */
+      background-color: var(--app-frosted);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+    }
+
+    .mobile-header-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .icon-btn-44 {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-primary);
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn-44:hover {
+      background-color: var(--app-surface-inset);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      padding: 0 20px;
+      border-radius: var(--radius-pill);
+      background-color: var(--ink-primary);
+      color: var(--ink-on-primary);
+      font-size: 15px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      height: 46px;
+      padding: 0 20px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--app-surface-inset);
+    }
+
+    .btn-text-link {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--accent);
+      padding: 4px 2px;
+      white-space: nowrap;
+    }
+
+    .btn-text-link:hover {
+      color: var(--accent-deep);
+    }
+
+    /* Form System: Label ABOVE input, Helper/Error BELOW input, gap 8px */
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .field-counter {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .input-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 46px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface);
+      border: 1px solid var(--border-strong);
+      padding: 0 12px;
+      gap: 8px;
+      transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+    }
+
+    .input-shell:focus-within {
+      border-color: var(--ink-primary);
+      box-shadow: 0 0 0 3px rgba(13, 148, 104, 0.14);
+    }
+
+    .input-shell.has-error {
+      border-color: var(--danger);
+      background-color: var(--danger-soft);
+    }
+
+    .input-shell input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 15px;
+      color: var(--ink-primary);
+    }
+
+    .input-shell input::placeholder {
+      color: var(--ink-placeholder);
+    }
+
+    .input-leading-icon {
+      font-size: 17px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .input-action-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-control);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .field-helper {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* =========================================================================
+       Screen 1: Loading Screen
+       ========================================================================= */
+
+    .loading-screen {
+      flex: 1;
+      padding: 28px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .loading-hero {
+      margin-top: 124px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+    }
+
+    .brand-mark-ring {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: var(--radius-sheet);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-float);
+    }
+
+    .brand-mark-ring::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: var(--radius-sheet);
+      border: 1px solid var(--accent-border);
+      animation: breatheRing 2.2s var(--ease-out) infinite;
+    }
+
+    @keyframes breatheRing {
+      0% {
+        opacity: 0.7;
+        transform: scale(0.96);
+      }
+      50% {
+        opacity: 0.2;
+        transform: scale(1.06);
+      }
+      100% {
+        opacity: 0.7;
+        transform: scale(0.96);
+      }
+    }
+
+    .loading-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+
+    .loading-step-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 196px;
+    }
+
+    .loading-status-text {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      min-height: 20px;
+    }
+
+    .loading-hairline-track {
+      width: 100%;
+      height: 2px;
+      background-color: var(--border-subtle);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .loading-hairline-fill {
+      height: 100%;
+      width: 34%;
+      background-color: var(--accent);
+      border-radius: var(--radius-pill);
+      transition: width 360ms var(--ease-out);
+    }
+
+    .loading-skeleton-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px;
+      border-radius: var(--radius-card);
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-card);
+      opacity: 0.72;
+    }
+
+    .skel-line {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(
+        90deg,
+        var(--app-surface-inset) 25%,
+        var(--app-surface-hover) 50%,
+        var(--app-surface-inset) 75%
+      );
+      background-size: 220% 100%;
+      animation: shimmer 1.8s linear infinite;
+    }
+
+    .skel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .skel-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface-inset);
+      flex-shrink: 0;
+    }
+
+    @keyframes shimmer {
+      from {
+        background-position: 200% 0;
+      }
+      to {
+        background-position: -200% 0;
+      }
+    }
+
+    /* =========================================================================
+       Screens 2 & 3: Auth (Login & Register)
+       ========================================================================= */
+
+    .auth-screen {
+      padding: 24px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 100%;
+      gap: 24px;
+    }
+
+    .auth-top {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding-top: 12px;
+    }
+
+    .auth-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .auth-mark-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .auth-brand-label {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-title {
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .auth-subtitle {
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink-muted);
+      font-size: 12px;
+      margin: 4px 0;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-subtle);
+    }
+
+    .password-strength-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .strength-seg {
+      height: 3px;
+      border-radius: var(--radius-pill);
+      background-color: var(--border-subtle);
+      transition: background-color var(--dur-base) var(--ease-out);
+    }
+
+    .strength-seg.filled {
+      background-color: var(--accent);
+    }
+
+    .auth-footer {
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      padding-bottom: 8px;
+    }
+
+    /* =========================================================================
+       Screen 4: Home (Chat)
+       ========================================================================= */
+
+    .wallet-switcher-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-card);
+      max-width: 230px;
+    }
+
+    .wallet-switcher-pill:hover {
+      background-color: var(--app-surface-inset);
+    }
+
+    .wallet-switcher-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wallet-switcher-sep {
+      width: 1px;
+      height: 12px;
+      background-color: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .wallet-switcher-bal {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .offline-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background-color: var(--danger-soft);
+      border-bottom: 1px solid var(--danger-border);
+      font-size: 12.5px;
+      color: var(--danger);
+    }
+
+    .offline-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .offline-retry-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .chat-stream {
+      padding: 16px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .chat-date-divider {
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 2px 0;
+    }
+
+    .msg-user-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .msg-user-bubble {
+      max-width: 82%;
+      padding: 11px 14px;
+      border-radius: 18px 18px 6px 18px;
+      background-color: var(--ink-primary);
+      color: var(--ink-on-primary);
+      font-size: 14.5px;
+      line-height: 1.45;
+    }
+
+    .voice-transcript-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background-color: rgba(255, 255, 255, 0.14);
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    html[data-theme="dark"] .voice-transcript-meta {
+      background-color: rgba(17, 17, 19, 0.16);
+    }
+
+    .mini-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 11px;
+    }
+
+    .mini-bars span {
+      width: 2px;
+      border-radius: 9999px;
+      background-color: currentColor;
+      opacity: 0.85;
+    }
+
+    .msg-ai-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .msg-ai-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-badge-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-control);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .msg-ai-text {
+      font-size: 14.5px;
+      color: var(--ink-primary);
+      line-height: 1.48;
+    }
+
+    /* Transaction Ledger Card inside Chat */
+    .tx-card-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-card {
+      background-color: var(--app-surface);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity var(--dur-base) var(--ease-out);
+    }
+
+    .tx-card.is-deleted {
+      opacity: 0.48;
+    }
+
+    .tx-card-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tx-card-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .tx-cat-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface-inset);
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .tx-cat-icon.is-income {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tx-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .tx-note {
+      font-size: 14.5px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tx-amount {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--ink-primary);
+    }
+
+    .tx-amount.is-income {
+      color: var(--accent);
+    }
+
+    .tx-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .tx-wallet-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface-inset);
+    }
+
+    .tx-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tx-action-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: var(--radius-control);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tx-action-btn:hover {
+      background-color: var(--app-surface-inset);
+      color: var(--ink-primary);
+    }
+
+    .tx-action-btn.delete-btn:hover {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Q&A Summary Card inside Chat */
+    .qa-card {
+      background-color: var(--app-surface);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .qa-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .qa-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .qa-range {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
+    }
+
+    .qa-total {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .qa-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .qa-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .qa-row-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .qa-row-name {
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+
+    .qa-row-count {
+      color: var(--ink-muted);
+      font-weight: 400;
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    .qa-row-val {
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .qa-inline-bar {
+      height: 2px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent);
+      opacity: 0.72;
+    }
+
+    /* Chat Empty State */
+    .chat-empty-state {
+      flex: 1;
+      padding: 36px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .chat-empty-title {
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+
+    .chat-empty-sub {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      max-width: 260px;
+    }
+
+    .starter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .starter-chip {
+      padding: 9px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-card);
+      font-size: 13px;
+      color: var(--ink-primary);
+    }
+
+    .starter-chip:hover {
+      background-color: var(--app-surface-inset);
+    }
+
+    /* Bottom Composer Dock */
+    .composer-dock {
+      padding: 10px 12px 24px;
+      /* Web frosted-glass approximation (not official Apple Liquid Glass) */
+      background-color: var(--app-frosted);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-top: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .composer-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 4px 5px 4px 16px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .composer-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 14.5px;
+      color: var(--ink-primary);
+    }
+
+    .composer-input::placeholder {
+      color: var(--ink-placeholder);
+    }
+
+    .composer-action-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-pill);
+      background-color: var(--ink-primary);
+      color: var(--ink-on-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .composer-voice-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 48px;
+      padding: 4px 5px 4px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface);
+      box-shadow: 0 0 0 1px var(--danger-border), 0 4px 16px rgba(220, 38, 38, 0.08);
+    }
+
+    .voice-live-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .voice-rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: var(--danger);
+      animation: recPulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes recPulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.35;
+        transform: scale(0.85);
+      }
+    }
+
+    .voice-timer {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .voice-wave-live {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 18px;
+    }
+
+    .voice-wave-live span {
+      width: 2.5px;
+      border-radius: 9999px;
+      background-color: var(--danger);
+      animation: waveBounce 0.9s ease-in-out infinite alternate;
+    }
+
+    .voice-wave-live span:nth-child(2) { animation-delay: 0.12s; }
+    .voice-wave-live span:nth-child(3) { animation-delay: 0.24s; }
+    .voice-wave-live span:nth-child(4) { animation-delay: 0.36s; }
+    .voice-wave-live span:nth-child(5) { animation-delay: 0.18s; }
+    .voice-wave-live span:nth-child(6) { animation-delay: 0.3s; }
+
+    @keyframes waveBounce {
+      from { height: 4px; }
+      to { height: 16px; }
+    }
+
+    .voice-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .voice-cancel-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .voice-cancel-btn:hover {
+      background-color: var(--app-surface-inset);
+    }
+
+    .voice-send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent);
+      color: var(--on-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+
+    /* =========================================================================
+       Screen 5: List Wallet
+       ========================================================================= */
+
+    .wallets-body {
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .balance-summary-block {
+      padding: 6px 4px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .balance-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .balance-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .mask-toggle-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background-color: var(--app-surface-inset);
+    }
+
+    .balance-hero-amount {
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    .balance-sub-caption {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .filter-pill-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .filter-pill-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .filter-pill.active {
+      background-color: var(--ink-primary);
+      color: var(--ink-on-primary);
+      border-color: var(--ink-primary);
+    }
+
+    .wallet-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wallet-item-card {
+      width: 100%;
+      text-align: left;
+      padding: 15px 14px;
+      border-radius: var(--radius-card);
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .wallet-item-card:hover {
+      background-color: var(--app-surface-inset);
+    }
+
+    .wallet-item-card.is-active-wallet {
+      box-shadow: 0 0 0 1.5px var(--accent), 0 4px 12px rgba(13, 148, 104, 0.08);
+    }
+
+    .wallet-item-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .wallet-type-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface-inset);
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+
+    .wallet-item-card.is-active-wallet .wallet-type-badge {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .wallet-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wallet-item-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .default-chip {
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .wallet-item-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .wallet-item-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .wallet-item-balance {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .wallet-bottom-bar {
+      padding: 12px 16px 26px;
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--app-canvas);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       Screen 6: Add Wallet
+       ========================================================================= */
+
+    .add-wallet-body {
+      padding: 18px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .wallet-live-preview {
+      padding: 16px;
+      border-radius: var(--radius-card);
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .type-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .type-tile {
+      height: 52px;
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .type-tile i {
+      font-size: 18px;
+    }
+
+    .type-tile.selected {
+      border-color: var(--ink-primary);
+      background-color: var(--app-surface);
+      color: var(--ink-primary);
+      box-shadow: 0 0 0 1px var(--ink-primary);
+    }
+
+    .type-tile.selected i {
+      color: var(--accent);
+    }
+
+    .currency-prefix {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .amount-presets {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .preset-chip {
+      flex: 1;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface-inset);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-chip:hover {
+      background-color: var(--app-surface-hover);
+      color: var(--ink-primary);
+    }
+
+    .toggle-card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius-card);
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .toggle-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toggle-title {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .toggle-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .ios-switch {
+      position: relative;
+      width: 46px;
+      height: 27px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface-hover);
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+      transition: background-color var(--dur-base) var(--ease-out);
+    }
+
+    .ios-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 21px;
+      height: 21px;
+      border-radius: 9999px;
+      background-color: #fafafb;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+      transition: transform var(--dur-base) var(--ease-out);
+    }
+
+    .ios-switch.on {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .ios-switch.on::after {
+      transform: translateX(19px);
+    }
+
+    /* =========================================================================
+       Screen 7: Chat Session List
+       ========================================================================= */
+
+    .sessions-controls {
+      padding: 12px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .search-shell {
+      height: 40px;
+      border-radius: var(--radius-control);
+      background-color: var(--app-surface-inset);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-shell input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--ink-primary);
+    }
+
+    .search-shell input::placeholder {
+      color: var(--ink-placeholder);
+    }
+
+    .sessions-body {
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .session-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .session-group-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 0 4px;
+    }
+
+    .session-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 13px;
+      border-radius: var(--radius-card);
+      background-color: var(--app-surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .session-row.is-current {
+      box-shadow: 0 0 0 1.5px var(--accent), 0 4px 12px rgba(13, 148, 104, 0.08);
+    }
+
+    .session-main-btn {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .session-title {
+      font-size: 14.5px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .session-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .session-wallet-pill {
+      padding: 1.5px 7px;
+      border-radius: var(--radius-pill);
+      background-color: var(--app-surface-inset);
+      color: var(--ink-secondary);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .session-delete-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-control);
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .session-delete-btn:hover {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .sessions-footer {
+      padding: 12px 16px 26px;
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--app-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .user-profile-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .user-avatar-monogram {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-pill);
+      background-color: var(--ink-primary);
+      color: var(--ink-on-primary);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .user-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .user-email {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sessions-empty {
+      padding: 36px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+    }
+
+    /* =========================================================================
+       Bottom Sheet Editor & In-Phone Toast
+       ========================================================================= */
+
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: var(--z-sheet);
+      background-color: rgba(12, 12, 14, 0.44);
+      display: flex;
+      align-items: flex-end;
+      animation: fadeIn var(--dur-fast) var(--ease-out);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .sheet-panel {
+      width: 100%;
+      background-color: var(--app-canvas);
+      border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+      padding: 12px 20px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: var(--shadow-float);
+      animation: slideUp var(--dur-base) var(--ease-out);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background-color: var(--border-strong);
+      margin: 0 auto;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .phone-toast {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 84px;
+      z-index: var(--z-toast);
+      padding: 11px 14px;
+      border-radius: var(--radius-card);
+      background-color: var(--ink-primary);
+      color: var(--ink-on-primary);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-float);
+      animation: slideUp var(--dur-fast) var(--ease-out);
+    }
+
+    .toast-undo-btn {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-deep);
+      padding: 4px 8px;
+      border-radius: var(--radius-control);
+    }
+
+    html[data-theme="light"] .toast-undo-btn {
+      color: #4ade80;
+    }
+
+    html[data-theme="dark"] .toast-undo-btn {
+      color: #08744f;
+    }
+
+    /* =========================================================================
+       Gallery / Storyboard View (All 7 Screens Side-by-Side like Mobbin)
+       ========================================================================= */
+
+    .gallery-layout {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 32px 24px;
+      justify-items: center;
+    }
+
+    .gallery-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 306px;
+    }
+
+    .gallery-frame-scaler {
+      width: 306px;
+      height: 664px;
+      position: relative;
+      cursor: pointer;
+      border-radius: 39px;
+      transition: transform var(--dur-base) var(--ease-out);
+    }
+
+    .gallery-frame-scaler:hover {
+      transform: translateY(-4px);
+    }
+
+    .gallery-frame-inner {
+      width: 393px;
+      height: 852px;
+      transform: scale(0.7786);
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .gallery-caption-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+    }
+
+    .gallery-screen-name {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .gallery-open-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       Responsive Collapse (< 1080px and < 768px)
+       ========================================================================= */
+
+    @media (max-width: 1080px) {
+      .interactive-layout {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+
+      .studio-panel {
+        width: 100%;
+        max-width: 520px;
+      }
+
+      .nav-panel-groups {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .nav-panel-groups .panel-heading {
+        display: none;
+      }
+
+      .nav-panel-groups .panel-group {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .nav-panel-groups .screen-nav-btn {
+        width: auto;
+        padding: 8px 12px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .studio-header {
+        padding: 0 14px;
+      }
+
+      .studio-brand-meta {
+        display: none;
+      }
+
+      .studio-main {
+        padding: 18px 12px 40px;
+      }
+
+      .phone-frame {
+        transform: scale(0.9);
+        transform-origin: top center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="studio-header">
+    <div class="studio-brand">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect width="28" height="28" rx="8" fill="currentColor" />
+        <path
+          d="M17.8 10.6C16.9 9.6 15.6 9 14.1 9C11.3 9 9.2 11.2 9.2 14C9.2 16.8 11.3 19 14.1 19C15.6 19 16.9 18.4 17.8 17.4"
+          stroke="var(--ink-on-primary)"
+          stroke-width="2.3"
+          stroke-linecap="round"
+        />
+        <line
+          x1="14"
+          y1="14"
+          x2="19.5"
+          y2="14"
+          stroke="var(--accent)"
+          stroke-width="2.3"
+          stroke-linecap="round"
+        />
+      </svg>
+      <span class="studio-brand-name">CatatDuit</span>
+      <span class="studio-brand-meta">Mobile UI Mockup</span>
+    </div>
+
+    <div class="segmented-control" role="tablist" aria-label="View mode">
+      <button
+        type="button"
+        class="segmented-btn active"
+        id="mode-interactive-btn"
+        role="tab"
+        aria-selected="true"
+      >
+        <i class="ph ph-device-mobile"></i>
+        Interactive
+      </button>
+      <button
+        type="button"
+        class="segmented-btn"
+        id="mode-gallery-btn"
+        role="tab"
+        aria-selected="false"
+      >
+        <i class="ph ph-grid-four"></i>
+        All Screens
+      </button>
+    </div>
+
+    <div class="studio-actions">
+      <button type="button" class="theme-toggle" id="theme-toggle-btn" aria-label="Toggle color theme">
+        <i class="ph ph-moon" id="theme-icon"></i>
+        <span id="theme-label">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="studio-main">
+    <!-- Interactive Mode -->
+    <section class="interactive-layout" id="interactive-section" aria-label="Interactive mobile prototype">
+      <aside class="studio-panel nav-panel-groups" aria-label="Screen navigation">
+        <div class="panel-group">
+          <div class="panel-heading">Onboarding & Auth</div>
+          <button type="button" class="screen-nav-btn" data-screen="loading">
+            <span class="screen-nav-left"><i class="ph ph-sparkle"></i>Loading Screen</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+          <button type="button" class="screen-nav-btn" data-screen="login">
+            <span class="screen-nav-left"><i class="ph ph-lock-simple"></i>Login</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+          <button type="button" class="screen-nav-btn" data-screen="register">
+            <span class="screen-nav-left"><i class="ph ph-user"></i>Register</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+        </div>
+
+        <div class="panel-group">
+          <div class="panel-heading">Core Product</div>
+          <button type="button" class="screen-nav-btn active" data-screen="chat">
+            <span class="screen-nav-left"><i class="ph ph-chat-circle-text"></i>Home Chat</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+          <button type="button" class="screen-nav-btn" data-screen="sessions">
+            <span class="screen-nav-left"><i class="ph ph-sidebar-simple"></i>Chat Session List</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+        </div>
+
+        <div class="panel-group">
+          <div class="panel-heading">Wallets</div>
+          <button type="button" class="screen-nav-btn" data-screen="wallets">
+            <span class="screen-nav-left"><i class="ph ph-wallet"></i>List Wallet</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+          <button type="button" class="screen-nav-btn" data-screen="add-wallet">
+            <span class="screen-nav-left"><i class="ph ph-plus"></i>Add Wallet</span>
+            <i class="ph ph-caret-right"></i>
+          </button>
+        </div>
+      </aside>
+
+      <div class="stage-center">
+        <div class="phone-frame">
+          <div class="phone-screen" id="interactive-phone-screen">
+            <div class="ios-status-bar">
+              <span class="ios-time">09:41</span>
+              <div class="dynamic-island" aria-hidden="true"></div>
+              <div class="ios-indicators" aria-hidden="true">
+                <i class="ph-fill ph-wifi-high" style="font-size: 14px;"></i>
+                <span class="battery-pill"><span class="battery-fill"></span></span>
+              </div>
+            </div>
+            <div class="phone-viewport" id="interactive-viewport"></div>
+            <div class="ios-home-indicator" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="studio-panel" aria-label="Screen state controls">
+        <div class="inspector-row" id="inspector-content"></div>
+
+        <div class="token-preview-list">
+          <div class="panel-heading" style="padding-left: 0;">Design Tokens</div>
+          <div class="token-row">
+            <span>Typeface</span>
+            <span class="mono" style="font-size: 11px; color: var(--ink-muted);">Geist / Mono</span>
+          </div>
+          <div class="token-row">
+            <span>Accent</span>
+            <span class="token-swatch-wrap">
+              <span class="token-swatch" style="background-color: var(--accent);"></span>
+              <span id="token-accent-hex">#087F5B</span>
+            </span>
+          </div>
+          <div class="token-row">
+            <span>Canvas</span>
+            <span class="token-swatch-wrap">
+              <span class="token-swatch" style="background-color: var(--app-canvas);"></span>
+              <span id="token-canvas-hex">#F8F8F9</span>
+            </span>
+          </div>
+          <div class="token-row">
+            <span>Radii</span>
+            <span class="mono" style="font-size: 11px; color: var(--ink-muted);">10 / 14 / 20 / pill</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- All Screens Mobbin Storyboard Mode -->
+    <section class="gallery-layout hidden" id="gallery-section" aria-label="All 7 mobile screens overview"></section>
+  </main>
+
+  <script>
+    (function CatatDuitMockupApp() {
+      const INITIAL_WALLETS = [
+        {
+          id: "wallet-bca",
+          name: "BCA Utama",
+          type: "BANK",
+          balance: 14850000,
+          isDefault: true,
+          sessionsCount: 6,
+        },
+        {
+          id: "wallet-jago",
+          name: "Bank Jago",
+          type: "BANK",
+          balance: 6210000,
+          isDefault: false,
+          sessionsCount: 2,
+        },
+        {
+          id: "wallet-gopay",
+          name: "GoPay",
+          type: "E_WALLET",
+          balance: 642500,
+          isDefault: false,
+          sessionsCount: 4,
+        },
+        {
+          id: "wallet-cash",
+          name: "Dompet Tunai",
+          type: "CASH",
+          balance: 385000,
+          isDefault: false,
+          sessionsCount: 3,
+        },
+      ];
+
+      const INITIAL_SESSIONS = [
+        {
+          id: "sess-1",
+          walletId: "wallet-gopay",
+          title: "Pengeluaran Harian Des",
+          group: "Today",
+          entriesCount: 14,
+          updatedLabel: "2m ago",
+        },
+        {
+          id: "sess-2",
+          walletId: "wallet-bca",
+          title: "Belanja Bulanan & Tagihan",
+          group: "Yesterday",
+          entriesCount: 6,
+          updatedLabel: "Yesterday",
+        },
+        {
+          id: "sess-3",
+          walletId: "wallet-jago",
+          title: "Trip Bandung Weekend",
+          group: "Earlier This Week",
+          entriesCount: 9,
+          updatedLabel: "29 Nov",
+        },
+        {
+          id: "sess-4",
+          walletId: "wallet-cash",
+          title: "Uang Tunai Warung",
+          group: "Earlier This Week",
+          entriesCount: 4,
+          updatedLabel: "26 Nov",
+        },
+      ];
+
+      const INITIAL_MESSAGES = [
+        {
+          id: "msg-1",
+          role: "USER",
+          inputMode: "TEXT",
+          content: "tadi beli kopi susu 28rb terus parkir 5k",
+        },
+        {
+          id: "msg-2",
+          role: "ASSISTANT",
+          content: "Logged 2 expenses to GoPay.",
+          transactions: [
+            {
+              id: "tx-1",
+              type: "EXPENSE",
+              amount: 28000,
+              category: "FOODS_DRINKS",
+              categoryLabel: "Foods & Drinks",
+              icon: "ph-coffee",
+              note: "Kopi susu",
+              walletId: "wallet-gopay",
+              time: "10:14",
+              deleted: false,
+            },
+            {
+              id: "tx-2",
+              type: "EXPENSE",
+              amount: 5000,
+              category: "TRANSPORT",
+              categoryLabel: "Transport",
+              icon: "ph-car",
+              note: "Parkir",
+              walletId: "wallet-gopay",
+              time: "10:14",
+              deleted: false,
+            },
+          ],
+        },
+        {
+          id: "msg-3",
+          role: "USER",
+          inputMode: "VOICE",
+          audioDuration: "0:04",
+          content: "makan siang ayam bakar 37.500 pakai bca",
+        },
+        {
+          id: "msg-4",
+          role: "ASSISTANT",
+          content: "Logged 1 expense to BCA Utama.",
+          transactions: [
+            {
+              id: "tx-3",
+              type: "EXPENSE",
+              amount: 37500,
+              category: "FOODS_DRINKS",
+              categoryLabel: "Foods & Drinks",
+              icon: "ph-fork-knife",
+              note: "Ayam bakar siang",
+              walletId: "wallet-bca",
+              time: "12:41",
+              deleted: false,
+            },
+          ],
+        },
+        {
+          id: "msg-5",
+          role: "USER",
+          inputMode: "TEXT",
+          content: "Pengeluaran makan minggu ini total berapa?",
+        },
+        {
+          id: "msg-6",
+          role: "ASSISTANT",
+          content: "Total Foods & Drinks spending this week is Rp 418.500 across 11 entries.",
+          querySummary: {
+            label: "Foods & Drinks",
+            range: "26 Nov - 2 Dec",
+            total: 418500,
+            rows: [
+              { name: "GoPay", count: 7, amount: 214000, pct: 100 },
+              { name: "BCA Utama", count: 3, amount: 162500, pct: 76 },
+              { name: "Dompet Tunai", count: 1, amount: 42000, pct: 20 },
+            ],
+          },
+        },
+      ];
+
+      const state = {
+        viewMode: "interactive",
+        theme: "light",
+        currentScreen: "chat",
+        activeWalletId: "wallet-gopay",
+        activeSessionId: "sess-1",
+        wallets: INITIAL_WALLETS.map((wallet) => ({ ...wallet })),
+        sessions: INITIAL_SESSIONS.map((session) => ({ ...session })),
+        messages: JSON.parse(JSON.stringify(INITIAL_MESSAGES)),
+
+        // Screen-specific interactive states
+        loadingStepIndex: 1,
+        loginShowError: false,
+        loginPasswordVisible: false,
+        registerPasswordVisible: false,
+        registerPasswordValue: "catatduit2026",
+        chatEmptyMode: false,
+        chatVoiceMode: false,
+        chatOfflineBanner: false,
+        chatVoiceSeconds: 3,
+        chatDraft: "",
+        walletFilterType: "ALL",
+        maskBalances: false,
+        sessionSearch: "",
+        sessionFilterWalletId: "ALL",
+
+        // Add wallet form state
+        newWalletName: "",
+        newWalletType: "BANK",
+        newWalletBalance: 0,
+        newWalletIsDefault: false,
+        addWalletError: "",
+
+        // Modals & toast
+        editingTxId: null,
+        toast: null,
+      };
+
+      let voiceTimerInterval = null;
+      let loadingInterval = null;
+      let toastTimeout = null;
+
+      function FormatIdr(amount) {
+        if (state.maskBalances) {
+          return "Rp •••••••";
+        }
+        const absolute = Math.abs(Math.round(amount));
+        return "Rp " + absolute.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      }
+
+      function FormatIdrUnmasked(amount) {
+        const absolute = Math.abs(Math.round(amount));
+        return "Rp " + absolute.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      }
+
+      function EscapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function GetWalletById(walletId) {
+        return state.wallets.find((wallet) => wallet.id === walletId) || state.wallets[0];
+      }
+
+      function GetWalletTypeMeta(type) {
+        switch (type) {
+          case "BANK":
+            return { label: "Bank", icon: "ph-bank" };
+          case "E_WALLET":
+            return { label: "E-Wallet", icon: "ph-device-mobile" };
+          case "CASH":
+            return { label: "Cash", icon: "ph-money" };
+          default:
+            return { label: "Other", icon: "ph-squares-four" };
+        }
+      }
+
+      function RenderBrandMarkSvg(size) {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect width="28" height="28" rx="8" fill="var(--ink-primary)" />
+            <path
+              d="M17.8 10.6C16.9 9.6 15.6 9 14.1 9C11.3 9 9.2 11.2 9.2 14C9.2 16.8 11.3 19 14.1 19C15.6 19 16.9 18.4 17.8 17.4"
+              stroke="var(--ink-on-primary)"
+              stroke-width="2.3"
+              stroke-linecap="round"
+            />
+            <line
+              x1="14"
+              y1="14"
+              x2="19.5"
+              y2="14"
+              stroke="var(--accent)"
+              stroke-width="2.3"
+              stroke-linecap="round"
+            />
+          </svg>
+        `;
+      }
+
+      function ShowToast(message, undoHandler) {
+        if (toastTimeout) {
+          clearTimeout(toastTimeout);
+        }
+        state.toast = { message, undoHandler: undoHandler || null };
+        RenderInteractivePhone();
+        toastTimeout = setTimeout(() => {
+          state.toast = null;
+          RenderInteractivePhone();
+        }, 3600);
+      }
+
+      // =======================================================================
+      // Screen Renderers (Used in BOTH Interactive Mode & Gallery Mode)
+      // =======================================================================
+
+      function RenderLoadingScreen(isPreview) {
+        const steps = [
+          { label: "Verifying secure session", pct: 34 },
+          { label: "Syncing 4 wallets", pct: 68 },
+          { label: "Preparing your ledger", pct: 100 },
+        ];
+        const activeStep = steps[isPreview ? 1 : state.loadingStepIndex] || steps[1];
+
+        return `
+          <div class="screen-view">
+            <div class="loading-screen">
+              <div class="loading-hero">
+                <div class="brand-mark-ring">
+                  ${RenderBrandMarkSvg(36)}
+                </div>
+                <div>
+                  <h1 class="loading-title">CatatDuit</h1>
+                </div>
+                <div class="loading-step-wrap">
+                  <div class="loading-status-text">${EscapeHtml(activeStep.label)}</div>
+                  <div class="loading-hairline-track">
+                    <div class="loading-hairline-fill" style="width: ${activeStep.pct}%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="loading-skeleton-preview" aria-hidden="true">
+                <div class="skel-row">
+                  <div class="skel-circle"></div>
+                  <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                    <div class="skel-line" style="width: 58%;"></div>
+                    <div class="skel-line" style="width: 34%; height: 8px;"></div>
+                  </div>
+                  <div class="skel-line" style="width: 64px;"></div>
+                </div>
+                <div class="skel-row">
+                  <div class="skel-circle"></div>
+                  <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                    <div class="skel-line" style="width: 46%;"></div>
+                    <div class="skel-line" style="width: 28%; height: 8px;"></div>
+                  </div>
+                  <div class="skel-line" style="width: 52px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderLoginScreen(isPreview) {
+        const showError = !isPreview && state.loginShowError;
+        const passwordType = !isPreview && state.loginPasswordVisible ? "text" : "password";
+        const eyeIcon = !isPreview && state.loginPasswordVisible ? "ph-eye-slash" : "ph-eye";
+
+        return `
+          <div class="screen-view">
+            <div class="mobile-scroll">
+              <div class="auth-screen">
+                <div class="auth-top">
+                  <div class="auth-header">
+                    <div class="auth-mark-row">
+                      ${RenderBrandMarkSvg(28)}
+                      <span class="auth-brand-label">CatatDuit</span>
+                    </div>
+                    <h1 class="auth-title">Welcome back</h1>
+                    <p class="auth-subtitle">Log in to pick up your ledger and chat history.</p>
+                  </div>
+
+                  <form class="field-stack" id="login-form" novalidate>
+                    <div class="field-group">
+                      <label class="field-label" for="login-email">Email</label>
+                      <div class="input-shell ${showError ? "has-error" : ""}">
+                        <i class="ph ph-envelope-simple input-leading-icon"></i>
+                        <input
+                          id="login-email"
+                          type="email"
+                          value="raka.pratama@gmail.com"
+                          placeholder="name@email.com"
+                          autocomplete="email"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <div class="field-label-row">
+                        <label class="field-label" for="login-password">Password</label>
+                        <button type="button" class="btn-text-link" data-action="forgot-pw">Forgot password?</button>
+                      </div>
+                      <div class="input-shell ${showError ? "has-error" : ""}">
+                        <i class="ph ph-lock-simple input-leading-icon"></i>
+                        <input
+                          id="login-password"
+                          type="${passwordType}"
+                          value="${showError ? "wrongpass" : "catatduit2026"}"
+                          placeholder="Enter your password"
+                          autocomplete="current-password"
+                        />
+                        <button
+                          type="button"
+                          class="input-action-btn"
+                          data-action="toggle-login-pw"
+                          aria-label="Toggle password visibility"
+                        >
+                          <i class="ph ${eyeIcon}"></i>
+                        </button>
+                      </div>
+                      ${
+                        showError
+                          ? `<div class="field-error"><i class="ph ph-warning-circle"></i><span>Incorrect email or password. Try again.</span></div>`
+                          : `<div class="field-helper">Protected with encrypted token storage.</div>`
+                      }
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="margin-top: 4px;">Log in</button>
+
+                    <div class="auth-divider">or</div>
+
+                    <button type="button" class="btn-secondary" data-action="biometric-login">
+                      <i class="ph ph-fingerprint" style="font-size: 18px;"></i>
+                      Continue with Face ID
+                    </button>
+                  </form>
+                </div>
+
+                <div class="auth-footer">
+                  New to CatatDuit?
+                  <button type="button" class="btn-text-link" data-goto="register">Create account</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderRegisterScreen(isPreview) {
+        const passwordType = !isPreview && state.registerPasswordVisible ? "text" : "password";
+        const eyeIcon = !isPreview && state.registerPasswordVisible ? "ph-eye-slash" : "ph-eye";
+        const passwordValue = isPreview ? "catatduit2026" : state.registerPasswordValue;
+        const strength = passwordValue.length >= 12 ? 3 : passwordValue.length >= 8 ? 2 : passwordValue.length > 0 ? 1 : 0;
+
+        return `
+          <div class="screen-view">
+            <div class="mobile-scroll">
+              <div class="auth-screen">
+                <div class="auth-top">
+                  <div class="auth-header">
+                    <div class="auth-mark-row">
+                      ${RenderBrandMarkSvg(28)}
+                      <span class="auth-brand-label">CatatDuit</span>
+                    </div>
+                    <h1 class="auth-title">Create account</h1>
+                    <p class="auth-subtitle">Track expenses in Indonesian or English through natural chat.</p>
+                  </div>
+
+                  <form class="field-stack" id="register-form" novalidate>
+                    <div class="field-group">
+                      <label class="field-label" for="reg-name">Full name</label>
+                      <div class="input-shell">
+                        <i class="ph ph-user input-leading-icon"></i>
+                        <input
+                          id="reg-name"
+                          type="text"
+                          value="Raka Pratama"
+                          placeholder="Your full name"
+                          autocomplete="name"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <label class="field-label" for="reg-email">Email</label>
+                      <div class="input-shell">
+                        <i class="ph ph-envelope-simple input-leading-icon"></i>
+                        <input
+                          id="reg-email"
+                          type="email"
+                          value="raka.pratama@gmail.com"
+                          placeholder="name@email.com"
+                          autocomplete="email"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <label class="field-label" for="reg-password">Password</label>
+                      <div class="input-shell">
+                        <i class="ph ph-lock-simple input-leading-icon"></i>
+                        <input
+                          id="reg-password"
+                          type="${passwordType}"
+                          value="${EscapeHtml(passwordValue)}"
+                          placeholder="At least 8 characters"
+                          autocomplete="new-password"
+                        />
+                        <button
+                          type="button"
+                          class="input-action-btn"
+                          data-action="toggle-reg-pw"
+                          aria-label="Toggle password visibility"
+                        >
+                          <i class="ph ${eyeIcon}"></i>
+                        </button>
+                      </div>
+                      <div class="password-strength-bars" aria-hidden="true">
+                        <div class="strength-seg ${strength >= 1 ? "filled" : ""}"></div>
+                        <div class="strength-seg ${strength >= 2 ? "filled" : ""}"></div>
+                        <div class="strength-seg ${strength >= 3 ? "filled" : ""}"></div>
+                      </div>
+                      <div class="field-helper">Minimum 8 characters. No credit card needed.</div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="margin-top: 4px;">Create account</button>
+                  </form>
+                </div>
+
+                <div class="auth-footer">
+                  Already have an account?
+                  <button type="button" class="btn-text-link" data-goto="login">Log in</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderChatScreen(isPreview) {
+        const activeWallet = GetWalletById(state.activeWalletId);
+        const showEmpty = !isPreview && state.chatEmptyMode;
+        const showVoice = !isPreview && state.chatVoiceMode;
+        const showOffline = !isPreview && state.chatOfflineBanner;
+        const messagesToRender = isPreview ? INITIAL_MESSAGES.slice(0, 4) : state.messages;
+
+        const streamHtml = showEmpty
+          ? `
+            <div class="chat-empty-state">
+              <div style="margin-bottom: 4px;">${RenderBrandMarkSvg(38)}</div>
+              <h2 class="chat-empty-title">What did you spend or earn?</h2>
+              <p class="chat-empty-sub">Type naturally or hold the mic in Bahasa Indonesia or English.</p>
+              <div class="starter-chips">
+                <button type="button" class="starter-chip" data-starter="Beli kopi susu 25rb">Beli kopi susu 25rb</button>
+                <button type="button" class="starter-chip" data-starter="Gajian 10jt hari ini">Gajian 10jt hari ini</button>
+                <button type="button" class="starter-chip" data-starter="Makan siang 32rb pakai bca">Makan siang 32rb</button>
+                <button type="button" class="starter-chip" data-starter="Pengeluaran minggu ini berapa?">Pengeluaran minggu ini?</button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="chat-stream" id="chat-stream-container">
+              <div class="chat-date-divider">Today, 2 Dec</div>
+              ${messagesToRender.map((message) => RenderChatMessage(message)).join("")}
+            </div>
+          `;
+
+        const voiceMinutes = Math.floor(state.chatVoiceSeconds / 60);
+        const voiceSecs = String(state.chatVoiceSeconds % 60).padStart(2, "0");
+
+        const composerHtml = showVoice
+          ? `
+            <div class="composer-voice-bar">
+              <div class="voice-live-left">
+                <span class="voice-rec-dot" aria-hidden="true"></span>
+                <span class="voice-timer">${voiceMinutes}:${voiceSecs}</span>
+                <div class="voice-wave-live" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="voice-controls">
+                <button type="button" class="voice-cancel-btn" data-action="cancel-voice">Cancel</button>
+                <button type="button" class="voice-send-btn" data-action="send-voice" aria-label="Send voice recording">
+                  <i class="ph ph-arrow-up"></i>
+                </button>
+              </div>
+            </div>
+          `
+          : `
+            <form class="composer-pill" id="chat-composer-form">
+              <input
+                type="text"
+                class="composer-input"
+                id="chat-composer-input"
+                value="${EscapeHtml(isPreview ? "" : state.chatDraft)}"
+                placeholder="Log expense, income, or ask..."
+                autocomplete="off"
+              />
+              ${
+                !isPreview && state.chatDraft.trim().length > 0
+                  ? `
+                    <button type="submit" class="composer-action-circle" aria-label="Send message">
+                      <i class="ph ph-arrow-up"></i>
+                    </button>
+                  `
+                  : `
+                    <button type="button" class="composer-action-circle" data-action="start-voice" aria-label="Record voice message">
+                      <i class="ph ph-microphone"></i>
+                    </button>
+                  `
+              }
+            </form>
+          `;
+
+        return `
+          <div class="screen-view">
+            <header class="mobile-header mobile-header-frosted">
+              <button type="button" class="icon-btn-44" data-goto="sessions" aria-label="Open chat sessions">
+                <i class="ph ph-sidebar-simple"></i>
+              </button>
+
+              <button type="button" class="wallet-switcher-pill" data-goto="wallets" aria-label="Switch active wallet">
+                <span class="wallet-switcher-name">${EscapeHtml(activeWallet.name)}</span>
+                <span class="wallet-switcher-sep" aria-hidden="true"></span>
+                <span class="wallet-switcher-bal tabular">${isPreview ? FormatIdrUnmasked(activeWallet.balance) : FormatIdr(activeWallet.balance)}</span>
+                <i class="ph ph-caret-down" style="font-size: 13px; color: var(--ink-muted);"></i>
+              </button>
+
+              <button type="button" class="icon-btn-44" data-action="new-chat" aria-label="Start new chat">
+                <i class="ph ph-note-pencil"></i>
+              </button>
+            </header>
+
+            ${
+              showOffline
+                ? `
+                  <div class="offline-banner" role="alert">
+                    <div class="offline-banner-left">
+                      <i class="ph ph-wifi-slash" style="font-size: 16px;"></i>
+                      <span>No connection. Draft preserved.</span>
+                    </div>
+                    <button type="button" class="offline-retry-btn" data-action="retry-offline">Retry</button>
+                  </div>
+                `
+                : ""
+            }
+
+            <div class="mobile-scroll" id="chat-scroll-area">
+              ${streamHtml}
+            </div>
+
+            <div class="composer-dock">
+              ${composerHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderChatMessage(message) {
+        if (message.role === "USER") {
+          const voiceMeta =
+            message.inputMode === "VOICE"
+              ? `
+                <div class="voice-transcript-meta">
+                  <i class="ph-fill ph-microphone" style="font-size: 11px;"></i>
+                  <span class="mini-bars" aria-hidden="true">
+                    <span style="height: 5px;"></span>
+                    <span style="height: 10px;"></span>
+                    <span style="height: 7px;"></span>
+                    <span style="height: 11px;"></span>
+                    <span style="height: 6px;"></span>
+                  </span>
+                  <span>${EscapeHtml(message.audioDuration || "0:04")}</span>
+                </div>
+              `
+              : "";
+
+          return `
+            <div class="msg-user-wrap">
+              <div class="msg-user-bubble">
+                ${voiceMeta}
+                <div>${EscapeHtml(message.content)}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        const txHtml =
+          message.transactions && message.transactions.length > 0
+            ? `
+              <div class="tx-card-stack">
+                ${message.transactions
+                  .map((tx) => {
+                    const wallet = GetWalletById(tx.walletId);
+                    const isIncome = tx.type === "INCOME";
+                    const prefix = isIncome ? "+" : "-";
+                    return `
+                      <div class="tx-card ${tx.deleted ? "is-deleted" : ""}">
+                        <div class="tx-card-main">
+                          <div class="tx-card-left">
+                            <div class="tx-cat-icon ${isIncome ? "is-income" : ""}">
+                              <i class="ph ${EscapeHtml(tx.icon)}"></i>
+                            </div>
+                            <div class="tx-info">
+                              <span class="tx-note">${EscapeHtml(tx.note)}</span>
+                              <span class="tx-meta">
+                                <span>${EscapeHtml(tx.categoryLabel)}</span>
+                                <span class="mono">${EscapeHtml(tx.time)}</span>
+                              </span>
+                            </div>
+                          </div>
+                          <span class="tx-amount tabular ${isIncome ? "is-income" : ""}">
+                            ${prefix}${FormatIdrUnmasked(tx.amount)}
+                          </span>
+                        </div>
+                        <div class="tx-card-footer">
+                          <span class="tx-wallet-tag">
+                            <i class="ph ${GetWalletTypeMeta(wallet.type).icon}" style="font-size: 12px;"></i>
+                            ${EscapeHtml(wallet.name)}
+                          </span>
+                          <div class="tx-actions">
+                            ${
+                              tx.deleted
+                                ? `<span style="font-size: 11.5px; color: var(--ink-muted);">Deleted</span>`
+                                : `
+                                  <button type="button" class="tx-action-btn" data-edit-tx="${tx.id}">
+                                    <i class="ph ph-pencil-simple"></i>Edit
+                                  </button>
+                                  <button type="button" class="tx-action-btn delete-btn" data-delete-tx="${tx.id}">
+                                    <i class="ph ph-trash"></i>Delete
+                                  </button>
+                                `
+                            }
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            `
+            : "";
+
+        const qaHtml = message.querySummary
+          ? `
+            <div class="qa-card">
+              <div>
+                <div class="qa-top">
+                  <span class="qa-label">${EscapeHtml(message.querySummary.label)}</span>
+                  <span class="qa-range">${EscapeHtml(message.querySummary.range)}</span>
+                </div>
+                <div class="qa-total tabular" style="margin-top: 4px;">
+                  ${FormatIdrUnmasked(message.querySummary.total)}
+                </div>
+              </div>
+              <div class="qa-rows">
+                ${message.querySummary.rows
+                  .map(
+                    (row) => `
+                      <div class="qa-row">
+                        <div class="qa-row-line">
+                          <span class="qa-row-name">${EscapeHtml(row.name)}<span class="qa-row-count">(${row.count})</span></span>
+                          <span class="qa-row-val tabular">${FormatIdrUnmasked(row.amount)}</span>
+                        </div>
+                        <div class="qa-inline-bar" style="width: ${row.pct}%;"></div>
+                      </div>
+                    `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `
+          : "";
+
+        return `
+          <div class="msg-ai-wrap">
+            <div class="msg-ai-head">
+              <span class="ai-badge-icon" aria-hidden="true"><i class="ph-fill ph-sparkle"></i></span>
+              <span class="msg-ai-text">${EscapeHtml(message.content)}</span>
+            </div>
+            ${txHtml}
+            ${qaHtml}
+          </div>
+        `;
+      }
+
+      function RenderWalletsScreen(isPreview) {
+        const totalBalance = state.wallets.reduce((sum, wallet) => sum + wallet.balance, 0);
+        const filterType = isPreview ? "ALL" : state.walletFilterType;
+        const filteredWallets =
+          filterType === "ALL"
+            ? state.wallets
+            : state.wallets.filter((wallet) => wallet.type === filterType);
+
+        const filters = [
+          { key: "ALL", label: "All" },
+          { key: "BANK", label: "Bank" },
+          { key: "E_WALLET", label: "E-Wallet" },
+          { key: "CASH", label: "Cash" },
+        ];
+
+        return `
+          <div class="screen-view">
+            <header class="mobile-header mobile-header-frosted">
+              <button type="button" class="icon-btn-44" data-goto="chat" aria-label="Back to chat">
+                <i class="ph ph-arrow-left"></i>
+              </button>
+              <span class="mobile-header-title">Wallets</span>
+              <button type="button" class="icon-btn-44" data-goto="add-wallet" aria-label="Add wallet">
+                <i class="ph ph-plus"></i>
+              </button>
+            </header>
+
+            <div class="mobile-scroll">
+              <div class="wallets-body">
+                <div class="balance-summary-block">
+                  <div class="balance-label-row">
+                    <span class="balance-label">Total balance</span>
+                    <button type="button" class="mask-toggle-btn" data-action="toggle-mask">
+                      <i class="ph ${state.maskBalances ? "ph-eye" : "ph-eye-slash"}"></i>
+                      ${state.maskBalances ? "Show" : "Hide"}
+                    </button>
+                  </div>
+                  <div class="balance-hero-amount tabular">${FormatIdr(totalBalance)}</div>
+                  <div class="balance-sub-caption">${state.wallets.length} active wallets in IDR</div>
+                </div>
+
+                <div class="filter-pill-row" role="tablist" aria-label="Filter wallets by type">
+                  ${filters
+                    .map(
+                      (item) => `
+                        <button
+                          type="button"
+                          class="filter-pill ${filterType === item.key ? "active" : ""}"
+                          data-wallet-filter="${item.key}"
+                        >
+                          ${item.label}
+                        </button>
+                      `
+                    )
+                    .join("")}
+                </div>
+
+                <div class="wallet-card-list">
+                  ${filteredWallets
+                    .map((wallet) => {
+                      const meta = GetWalletTypeMeta(wallet.type);
+                      const isActive = wallet.id === state.activeWalletId;
+                      return `
+                        <button
+                          type="button"
+                          class="wallet-item-card ${isActive ? "is-active-wallet" : ""}"
+                          data-select-wallet="${wallet.id}"
+                        >
+                          <div class="wallet-item-left">
+                            <div class="wallet-type-badge">
+                              <i class="ph ${meta.icon}"></i>
+                            </div>
+                            <div style="min-width: 0;">
+                              <div class="wallet-name-row">
+                                <span class="wallet-item-name">${EscapeHtml(wallet.name)}</span>
+                                ${wallet.isDefault ? `<span class="default-chip">Default</span>` : ""}
+                              </div>
+                              <div class="wallet-item-sub">${meta.label} · ${wallet.sessionsCount} chats</div>
+                            </div>
+                          </div>
+                          <div class="wallet-item-right">
+                            <span class="wallet-item-balance tabular">${FormatIdr(wallet.balance)}</span>
+                            <i class="ph ph-caret-right" style="font-size: 15px; color: var(--ink-muted);"></i>
+                          </div>
+                        </button>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            </div>
+
+            <div class="wallet-bottom-bar">
+              <button type="button" class="btn-primary" data-goto="add-wallet">
+                <i class="ph ph-plus" style="font-size: 16px;"></i>
+                Add wallet
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderAddWalletScreen(isPreview) {
+        const previewName = isPreview ? "Mandiri Livin" : state.newWalletName.trim() || "Mandiri Livin";
+        const selectedType = isPreview ? "BANK" : state.newWalletType;
+        const previewBalance = isPreview ? 2500000 : state.newWalletBalance;
+        const isDefault = isPreview ? false : state.newWalletIsDefault;
+        const selectedMeta = GetWalletTypeMeta(selectedType);
+        const typeOptions = [
+          { key: "BANK", label: "Bank", icon: "ph-bank" },
+          { key: "E_WALLET", label: "E-Wallet", icon: "ph-device-mobile" },
+          { key: "CASH", label: "Cash", icon: "ph-money" },
+          { key: "OTHER", label: "Other", icon: "ph-squares-four" },
+        ];
+
+        return `
+          <div class="screen-view">
+            <header class="mobile-header mobile-header-frosted">
+              <button type="button" class="icon-btn-44" data-goto="wallets" aria-label="Back to wallets">
+                <i class="ph ph-arrow-left"></i>
+              </button>
+              <span class="mobile-header-title">Add wallet</span>
+              <span style="width: 44px;"></span>
+            </header>
+
+            <div class="mobile-scroll">
+              <form class="add-wallet-body" id="add-wallet-form" novalidate>
+                <div class="wallet-live-preview" aria-label="Wallet preview">
+                  <div class="wallet-item-left">
+                    <div class="wallet-type-badge" style="background-color: var(--accent-soft); color: var(--accent);">
+                      <i class="ph ${selectedMeta.icon}"></i>
+                    </div>
+                    <div>
+                      <div class="wallet-name-row">
+                        <span class="wallet-item-name">${EscapeHtml(previewName)}</span>
+                        ${isDefault ? `<span class="default-chip">Default</span>` : ""}
+                      </div>
+                      <div class="wallet-item-sub">${selectedMeta.label} · IDR</div>
+                    </div>
+                  </div>
+                  <span class="wallet-item-balance tabular">${FormatIdrUnmasked(previewBalance)}</span>
+                </div>
+
+                <div class="field-group">
+                  <div class="field-label-row">
+                    <label class="field-label" for="wallet-name-input">Wallet name</label>
+                    <span class="field-counter">${(isPreview ? "Mandiri Livin" : state.newWalletName).length}/50</span>
+                  </div>
+                  <div class="input-shell ${!isPreview && state.addWalletError ? "has-error" : ""}">
+                    <input
+                      id="wallet-name-input"
+                      type="text"
+                      maxlength="50"
+                      value="${EscapeHtml(isPreview ? "Mandiri Livin" : state.newWalletName)}"
+                      placeholder="e.g. Mandiri Livin, OVO, Kas Harian"
+                    />
+                  </div>
+                  ${
+                    !isPreview && state.addWalletError
+                      ? `<div class="field-error"><i class="ph ph-warning-circle"></i><span>${EscapeHtml(state.addWalletError)}</span></div>`
+                      : `<div class="field-helper">Use a short name you naturally mention in chat.</div>`
+                  }
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label">Wallet type</span>
+                  <div class="type-selector-grid">
+                    ${typeOptions
+                      .map(
+                        (option) => `
+                          <button
+                            type="button"
+                            class="type-tile ${selectedType === option.key ? "selected" : ""}"
+                            data-wallet-type="${option.key}"
+                          >
+                            <i class="ph ${option.icon}"></i>
+                            <span>${option.label}</span>
+                          </button>
+                        `
+                      )
+                      .join("")}
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="wallet-balance-input">Initial balance</label>
+                  <div class="input-shell">
+                    <span class="currency-prefix">Rp</span>
+                    <input
+                      id="wallet-balance-input"
+                      type="text"
+                      inputmode="numeric"
+                      class="tabular"
+                      value="${previewBalance > 0 ? previewBalance.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") : ""}"
+                      placeholder="0"
+                    />
+                  </div>
+                  <div class="amount-presets">
+                    <button type="button" class="preset-chip" data-add-preset="100000">+100rb</button>
+                    <button type="button" class="preset-chip" data-add-preset="500000">+500rb</button>
+                    <button type="button" class="preset-chip" data-add-preset="1000000">+1jt</button>
+                    <button type="button" class="preset-chip" data-add-preset="5000000">+5jt</button>
+                  </div>
+                </div>
+
+                <div class="toggle-card-row">
+                  <div class="toggle-copy">
+                    <span class="toggle-title">Set as default wallet</span>
+                    <span class="toggle-desc">Used automatically when opening a new chat.</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="ios-switch ${isDefault ? "on" : ""}"
+                    role="switch"
+                    aria-checked="${isDefault}"
+                    aria-label="Set as default wallet"
+                    data-action="toggle-default-wallet"
+                  ></button>
+                </div>
+              </form>
+            </div>
+
+            <div class="wallet-bottom-bar">
+              <button type="submit" form="add-wallet-form" class="btn-primary">Create wallet</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderSessionsScreen(isPreview) {
+        const searchTerm = isPreview ? "" : state.sessionSearch.trim().toLowerCase();
+        const walletFilter = isPreview ? "ALL" : state.sessionFilterWalletId;
+
+        const filteredSessions = state.sessions.filter((session) => {
+          const matchesWallet = walletFilter === "ALL" || session.walletId === walletFilter;
+          const matchesQuery = !searchTerm || session.title.toLowerCase().includes(searchTerm);
+          return matchesWallet && matchesQuery;
+        });
+
+        const groupsOrder = ["Today", "Yesterday", "Earlier This Week"];
+        const groupedHtml = groupsOrder
+          .map((groupName) => {
+            const items = filteredSessions.filter((session) => session.group === groupName);
+            if (items.length === 0) return "";
+            return `
+              <div class="session-group">
+                <div class="session-group-label">${groupName}</div>
+                ${items
+                  .map((session) => {
+                    const wallet = GetWalletById(session.walletId);
+                    const isCurrent = session.id === state.activeSessionId;
+                    return `
+                      <div class="session-row ${isCurrent ? "is-current" : ""}">
+                        <button type="button" class="session-main-btn" data-open-session="${session.id}">
+                          <span class="session-title">${EscapeHtml(session.title)}</span>
+                          <span class="session-meta-row">
+                            <span class="session-wallet-pill">${EscapeHtml(wallet.name)}</span>
+                            <span>${session.entriesCount} logs</span>
+                            <span class="mono">${EscapeHtml(session.updatedLabel)}</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          class="session-delete-btn"
+                          data-delete-session="${session.id}"
+                          aria-label="Delete session"
+                        >
+                          <i class="ph ph-trash"></i>
+                        </button>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            `;
+          })
+          .join("");
+
+        return `
+          <div class="screen-view">
+            <header class="mobile-header mobile-header-frosted">
+              <button type="button" class="icon-btn-44" data-goto="chat" aria-label="Back to chat">
+                <i class="ph ph-arrow-left"></i>
+              </button>
+              <span class="mobile-header-title">Chat Sessions</span>
+              <button type="button" class="icon-btn-44" data-action="create-session" aria-label="Create new session">
+                <i class="ph ph-note-pencil"></i>
+              </button>
+            </header>
+
+            <div class="sessions-controls">
+              <div class="search-shell">
+                <i class="ph ph-magnifying-glass" style="font-size: 16px; color: var(--ink-muted);"></i>
+                <input
+                  type="search"
+                  id="session-search-input"
+                  value="${EscapeHtml(isPreview ? "" : state.sessionSearch)}"
+                  placeholder="Search sessions..."
+                />
+              </div>
+
+              <div class="filter-pill-row" role="tablist" aria-label="Filter sessions by wallet">
+                <button
+                  type="button"
+                  class="filter-pill ${walletFilter === "ALL" ? "active" : ""}"
+                  data-session-wallet="ALL"
+                >
+                  All wallets
+                </button>
+                ${state.wallets
+                  .map(
+                    (wallet) => `
+                      <button
+                        type="button"
+                        class="filter-pill ${walletFilter === wallet.id ? "active" : ""}"
+                        data-session-wallet="${wallet.id}"
+                      >
+                        ${EscapeHtml(wallet.name)}
+                      </button>
+                    `
+                  )
+                  .join("")}
+              </div>
+            </div>
+
+            <div class="mobile-scroll">
+              <div class="sessions-body">
+                ${
+                  groupedHtml ||
+                  `<div class="sessions-empty">
+                    <i class="ph ph-chat-circle-text" style="font-size: 26px; color: var(--ink-muted);"></i>
+                    <span>No sessions match this filter.</span>
+                  </div>`
+                }
+              </div>
+            </div>
+
+            <footer class="sessions-footer">
+              <div class="user-profile-row">
+                <div class="user-avatar-monogram" aria-hidden="true">RP</div>
+                <div style="min-width: 0;">
+                  <div class="user-name">Raka Pratama</div>
+                  <div class="user-email">raka.pratama@gmail.com</div>
+                </div>
+              </div>
+              <button type="button" class="icon-btn-44" data-goto="login" aria-label="Log out">
+                <i class="ph ph-sign-out"></i>
+              </button>
+            </footer>
+          </div>
+        `;
+      }
+
+      function RenderEditTransactionSheet() {
+        if (!state.editingTxId) return "";
+        let targetTx = null;
+        for (const msg of state.messages) {
+          if (!msg.transactions) continue;
+          const found = msg.transactions.find((item) => item.id === state.editingTxId);
+          if (found) {
+            targetTx = found;
+            break;
+          }
+        }
+        if (!targetTx) return "";
+
+        return `
+          <div class="sheet-backdrop" id="edit-tx-backdrop">
+            <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Edit transaction">
+              <div class="sheet-handle"></div>
+              <div class="sheet-header">
+                <h2 class="sheet-title">Edit transaction</h2>
+                <button type="button" class="icon-btn-44" data-action="close-edit-sheet" aria-label="Close">
+                  <i class="ph ph-x"></i>
+                </button>
+              </div>
+              <form class="field-stack" id="edit-tx-form">
+                <div class="field-group">
+                  <label class="field-label" for="edit-tx-note">Note</label>
+                  <div class="input-shell">
+                    <input id="edit-tx-note" type="text" value="${EscapeHtml(targetTx.note)}" />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="edit-tx-amount">Amount (IDR)</label>
+                  <div class="input-shell">
+                    <span class="currency-prefix">Rp</span>
+                    <input id="edit-tx-amount" type="number" class="tabular" value="${targetTx.amount}" min="1" />
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary">Save changes</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function RenderScreenByKey(screenKey, isPreview) {
+        switch (screenKey) {
+          case "loading":
+            return RenderLoadingScreen(isPreview);
+          case "login":
+            return RenderLoginScreen(isPreview);
+          case "register":
+            return RenderRegisterScreen(isPreview);
+          case "chat":
+            return RenderChatScreen(isPreview);
+          case "wallets":
+            return RenderWalletsScreen(isPreview);
+          case "add-wallet":
+            return RenderAddWalletScreen(isPreview);
+          case "sessions":
+            return RenderSessionsScreen(isPreview);
+          default:
+            return RenderChatScreen(isPreview);
+        }
+      }
+
+      // =======================================================================
+      // Inspector Panel Renderer (Context-Aware State Switchers)
+      // =======================================================================
+
+      function RenderInspector() {
+        const container = document.getElementById("inspector-content");
+        if (!container) return;
+
+        const screenNotes = {
+          loading: {
+            title: "Loading Screen",
+            desc: "Contextual startup steps paired with a calm hairline progress bar and ghost ledger skeleton.",
+            controls: `
+              <button type="button" class="inspector-chip" data-inspect="replay-loading">Replay sync flow</button>
+              <button type="button" class="inspector-chip" data-goto="chat">Jump to Chat</button>
+            `,
+          },
+          login: {
+            title: "Auth Login",
+            desc: "Calm high-contrast entry with explicit labels above inputs, Face ID passkey option, and inline validation.",
+            controls: `
+              <button type="button" class="inspector-chip ${!state.loginShowError ? "active" : ""}" data-inspect="login-normal">Default</button>
+              <button type="button" class="inspector-chip ${state.loginShowError ? "active" : ""}" data-inspect="login-error">Error state</button>
+            `,
+          },
+          register: {
+            title: "Auth Register",
+            desc: "Matches backend register schema (name, email, password) with live 3-bar password strength feedback.",
+            controls: `
+              <button type="button" class="inspector-chip" data-goto="login">Switch to Login</button>
+            `,
+          },
+          chat: {
+            title: "Home Chat",
+            desc: "Full-width assistant replies with inline editable ledger cards, voice transcript pills, and deterministic Q&A math. Try typing a real expense in Indonesian or English.",
+            controls: `
+              <button type="button" class="inspector-chip ${!state.chatEmptyMode && !state.chatVoiceMode ? "active" : ""}" data-inspect="chat-active">Active thread</button>
+              <button type="button" class="inspector-chip ${state.chatEmptyMode ? "active" : ""}" data-inspect="chat-empty">Empty state</button>
+              <button type="button" class="inspector-chip ${state.chatVoiceMode ? "active" : ""}" data-inspect="chat-voice">Voice capture</button>
+              <button type="button" class="inspector-chip ${state.chatOfflineBanner ? "active" : ""}" data-inspect="chat-offline">Offline banner</button>
+              <button type="button" class="inspector-chip" data-inspect="chat-sample-income">Sample income</button>
+            `,
+          },
+          wallets: {
+            title: "List Wallet",
+            desc: "Combined IDR balance in tabular numerals with one-tap privacy mask, type filters, and active wallet highlight.",
+            controls: `
+              <button type="button" class="inspector-chip ${state.maskBalances ? "active" : ""}" data-inspect="wallets-mask">${state.maskBalances ? "Unmask amounts" : "Mask amounts"}</button>
+              <button type="button" class="inspector-chip" data-goto="add-wallet">Open Add Wallet</button>
+            `,
+          },
+          "add-wallet": {
+            title: "Add Wallet",
+            desc: "Live preview card synced to name, type, balance presets, and default wallet switch. Submitting appends to the live list.",
+            controls: `
+              <button type="button" class="inspector-chip" data-inspect="prefill-wallet">Prefill sample</button>
+            `,
+          },
+          sessions: {
+            title: "Chat Session List",
+            desc: "Chronological sessions filterable by wallet and search query. Deleting a session keeps logged transactions intact.",
+            controls: `
+              <button type="button" class="inspector-chip" data-action="create-session">New session</button>
+            `,
+          },
+        };
+
+        const current = screenNotes[state.currentScreen];
+        container.innerHTML = `
+          <div class="inspector-title">${current.title}</div>
+          <p class="inspector-desc">${current.desc}</p>
+          <div class="inspector-chip-grid">${current.controls}</div>
+        `;
+      }
+
+      // =======================================================================
+      // Interactive Phone Rendering & Simulated AI Parsing
+      // =======================================================================
+
+      function ParseNaturalInput(rawText) {
+        const lower = rawText.toLowerCase();
+        const isIncome = /(gaji|gajian|salary|bonus|freelance|masuk|terima|refund)/.test(lower);
+
+        let amount = 25000;
+        const jtMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:jt|juta)/);
+        const rbMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:rb|ribu|k)\b/);
+        const numMatch = lower.match(/\b(\d{4,9}|\d{1,3}(?:\.\d{3})+)\b/);
+
+        if (jtMatch) {
+          amount = Math.round(parseFloat(jtMatch[1].replace(",", ".")) * 1000000);
+        } else if (rbMatch) {
+          amount = Math.round(parseFloat(rbMatch[1].replace(",", ".")) * 1000);
+        } else if (numMatch) {
+          amount = parseInt(numMatch[1].replace(/\./g, ""), 10);
+        }
+
+        let categoryLabel = isIncome ? "Salary" : "Foods & Drinks";
+        let icon = isIncome ? "ph-briefcase" : "ph-fork-knife";
+        if (!isIncome) {
+          if (/(kopi|coffee|latte|matcha|minum)/.test(lower)) {
+            categoryLabel = "Foods & Drinks";
+            icon = "ph-coffee";
+          } else if (/(parkir|gojek|grab|bensin|tol|transport)/.test(lower)) {
+            categoryLabel = "Transport";
+            icon = "ph-car";
+          } else if (/(listrik|wifi|air|tagihan|pulsa)/.test(lower)) {
+            categoryLabel = "Bills & Utilities";
+            icon = "ph-lightning";
+          } else if (/(beli baju|sepatu|belanja|shopee|tokped)/.test(lower)) {
+            categoryLabel = "Shopping";
+            icon = "ph-shopping-bag";
+          }
+        }
+
+        const targetWallet =
+          lower.includes("bca")
+            ? state.wallets.find((wallet) => wallet.id === "wallet-bca")
+            : lower.includes("jago")
+              ? state.wallets.find((wallet) => wallet.id === "wallet-jago")
+              : lower.includes("tunai") || lower.includes("cash")
+                ? state.wallets.find((wallet) => wallet.id === "wallet-cash")
+                : GetWalletById(state.activeWalletId);
+
+        const cleanedNote =
+          rawText
+            .replace(/(\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)\b|\b\d{4,9}\b|\bidr\b|\brp\b)/gi, "")
+            .replace(/\s+/g, " ")
+            .trim() || (isIncome ? "Income entry" : "Quick expense");
+
+        const capitalizedNote = cleanedNote.charAt(0).toUpperCase() + cleanedNote.slice(1);
+
+        return {
+          isIncome,
+          amount,
+          categoryLabel,
+          icon,
+          note: capitalizedNote.slice(0, 32),
+          wallet: targetWallet || GetWalletById(state.activeWalletId),
+        };
+      }
+
+      function SendChatText(text, inputMode) {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+
+        state.chatEmptyMode = false;
+        state.chatDraft = "";
+
+        const userMsg = {
+          id: "msg-" + Date.now(),
+          role: "USER",
+          inputMode: inputMode || "TEXT",
+          audioDuration: inputMode === "VOICE" ? "0:03" : undefined,
+          content: trimmed,
+        };
+        state.messages.push(userMsg);
+
+        const isQuery = /(berapa|total|how much|spending|pengeluaran.*\?)/i.test(trimmed);
+        if (isQuery) {
+          state.messages.push({
+            id: "msg-ai-" + Date.now(),
+            role: "ASSISTANT",
+            content: "Your total expenses this week stand at Rp 489.000 across 13 entries.",
+            querySummary: {
+              label: "Weekly Spending",
+              range: "26 Nov - 2 Dec",
+              total: 489000,
+              rows: [
+                { name: "Foods & Drinks", count: 9, amount: 342500, pct: 100 },
+                { name: "Transport", count: 3, amount: 96500, pct: 28 },
+                { name: "Groceries", count: 1, amount: 50000, pct: 15 },
+              ],
+            },
+          });
+        } else {
+          const parsed = ParseNaturalInput(trimmed);
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, "0");
+          const mm = String(now.getMinutes()).padStart(2, "0");
+
+          if (parsed.isIncome) {
+            parsed.wallet.balance += parsed.amount;
+          } else {
+            parsed.wallet.balance = Math.max(0, parsed.wallet.balance - parsed.amount);
+          }
+
+          state.messages.push({
+            id: "msg-ai-" + Date.now(),
+            role: "ASSISTANT",
+            content: `Logged 1 ${parsed.isIncome ? "income" : "expense"} to ${parsed.wallet.name}.`,
+            transactions: [
+              {
+                id: "tx-" + Date.now(),
+                type: parsed.isIncome ? "INCOME" : "EXPENSE",
+                amount: parsed.amount,
+                category: parsed.isIncome ? "SALARY" : "FOODS_DRINKS",
+                categoryLabel: parsed.categoryLabel,
+                icon: parsed.icon,
+                note: parsed.note,
+                walletId: parsed.wallet.id,
+                time: `${hh}:${mm}`,
+                deleted: false,
+              },
+            ],
+          });
+        }
+
+        RenderInteractivePhone();
+        requestAnimationFrame(() => {
+          const scrollArea = document.getElementById("chat-scroll-area");
+          if (scrollArea) {
+            scrollArea.scrollTop = scrollArea.scrollHeight;
+          }
+        });
+      }
+
+      function StartVoiceTimer() {
+        StopVoiceTimer();
+        state.chatVoiceSeconds = 1;
+        voiceTimerInterval = setInterval(() => {
+          state.chatVoiceSeconds += 1;
+          const timerEl = document.querySelector(".voice-timer");
+          if (timerEl) {
+            const mins = Math.floor(state.chatVoiceSeconds / 60);
+            const secs = String(state.chatVoiceSeconds % 60).padStart(2, "0");
+            timerEl.textContent = `${mins}:${secs}`;
+          }
+        }, 1000);
+      }
+
+      function StopVoiceTimer() {
+        if (voiceTimerInterval) {
+          clearInterval(voiceTimerInterval);
+          voiceTimerInterval = null;
+        }
+      }
+
+      function StartLoadingSimulation() {
+        StopLoadingSimulation();
+        state.loadingStepIndex = 0;
+        RenderInteractivePhone();
+        loadingInterval = setInterval(() => {
+          if (state.currentScreen !== "loading") {
+            StopLoadingSimulation();
+            return;
+          }
+          if (state.loadingStepIndex < 2) {
+            state.loadingStepIndex += 1;
+            RenderInteractivePhone();
+          } else {
+            StopLoadingSimulation();
+          }
+        }, 900);
+      }
+
+      function StopLoadingSimulation() {
+        if (loadingInterval) {
+          clearInterval(loadingInterval);
+          loadingInterval = null;
+        }
+      }
+
+      function NavigateTo(screenKey) {
+        StopVoiceTimer();
+        StopLoadingSimulation();
+        state.chatVoiceMode = false;
+        state.editingTxId = null;
+        state.currentScreen = screenKey;
+
+        document.querySelectorAll(".screen-nav-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.screen === screenKey);
+        });
+
+        RenderInteractivePhone();
+        RenderInspector();
+
+        if (screenKey === "loading") {
+          StartLoadingSimulation();
+        }
+      }
+
+      function RenderInteractivePhone() {
+        const viewport = document.getElementById("interactive-viewport");
+        if (!viewport) return;
+
+        const toastHtml = state.toast
+          ? `
+            <div class="phone-toast" role="status">
+              <span>${EscapeHtml(state.toast.message)}</span>
+              ${
+                state.toast.undoHandler
+                  ? `<button type="button" class="toast-undo-btn" data-action="toast-undo">Undo</button>`
+                  : ""
+              }
+            </div>
+          `
+          : "";
+
+        viewport.innerHTML =
+          RenderScreenByKey(state.currentScreen, false) +
+          RenderEditTransactionSheet() +
+          toastHtml;
+
+        BindPhoneEvents();
+      }
+
+      function RenderGalleryView() {
+        const gallery = document.getElementById("gallery-section");
+        if (!gallery) return;
+
+        const screens = [
+          { key: "loading", label: "Loading Screen" },
+          { key: "login", label: "Login" },
+          { key: "register", label: "Register" },
+          { key: "chat", label: "Home Chat" },
+          { key: "wallets", label: "List Wallet" },
+          { key: "add-wallet", label: "Add Wallet" },
+          { key: "sessions", label: "Chat Session List" },
+        ];
+
+        gallery.innerHTML = screens
+          .map(
+            (screen) => `
+              <article class="gallery-card">
+                <div class="gallery-frame-scaler" data-open-gallery-screen="${screen.key}" tabindex="0" role="button" aria-label="Inspect ${screen.label}">
+                  <div class="gallery-frame-inner">
+                    <div class="phone-frame">
+                      <div class="phone-screen">
+                        <div class="ios-status-bar">
+                          <span class="ios-time">09:41</span>
+                          <div class="dynamic-island" aria-hidden="true"></div>
+                          <div class="ios-indicators" aria-hidden="true">
+                            <i class="ph-fill ph-wifi-high" style="font-size: 14px;"></i>
+                            <span class="battery-pill"><span class="battery-fill"></span></span>
+                          </div>
+                        </div>
+                        <div class="phone-viewport">
+                          ${RenderScreenByKey(screen.key, true)}
+                        </div>
+                        <div class="ios-home-indicator" aria-hidden="true"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-caption-row">
+                  <span class="gallery-screen-name">${screen.label}</span>
+                  <span class="gallery-open-hint">Click to test</span>
+                </div>
+              </article>
+            `
+          )
+          .join("");
+
+        gallery.querySelectorAll("[data-open-gallery-screen]").forEach((card) => {
+          const openCard = () => {
+            SetViewMode("interactive");
+            NavigateTo(card.dataset.openGalleryScreen);
+          };
+          card.addEventListener("click", openCard);
+          card.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              openCard();
+            }
+          });
+        });
+      }
+
+      // =======================================================================
+      // Event Binding
+      // =======================================================================
+
+      function BindPhoneEvents() {
+        const viewport = document.getElementById("interactive-viewport");
+        if (!viewport) return;
+
+        // Navigation buttons inside phone
+        viewport.querySelectorAll("[data-goto]").forEach((btn) => {
+          btn.addEventListener("click", () => NavigateTo(btn.dataset.goto));
+        });
+
+        // Login form
+        const loginForm = viewport.querySelector("#login-form");
+        if (loginForm) {
+          loginForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const emailInput = viewport.querySelector("#login-email");
+            const pwInput = viewport.querySelector("#login-password");
+            if (!emailInput.value.includes("@") || pwInput.value.length < 6) {
+              state.loginShowError = true;
+              RenderInteractivePhone();
+              RenderInspector();
+              return;
+            }
+            state.loginShowError = false;
+            NavigateTo("loading");
+            setTimeout(() => {
+              if (state.currentScreen === "loading") {
+                NavigateTo("chat");
+              }
+            }, 2200);
+          });
+        }
+
+        // Register form
+        const regForm = viewport.querySelector("#register-form");
+        if (regForm) {
+          const regPwInput = viewport.querySelector("#reg-password");
+          if (regPwInput) {
+            regPwInput.addEventListener("input", () => {
+              state.registerPasswordValue = regPwInput.value;
+              const bars = viewport.querySelectorAll(".strength-seg");
+              const strength =
+                state.registerPasswordValue.length >= 12
+                  ? 3
+                  : state.registerPasswordValue.length >= 8
+                    ? 2
+                    : state.registerPasswordValue.length > 0
+                      ? 1
+                      : 0;
+              bars.forEach((bar, index) => bar.classList.toggle("filled", index < strength));
+            });
+          }
+
+          regForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            NavigateTo("loading");
+            setTimeout(() => {
+              if (state.currentScreen === "loading") {
+                NavigateTo("chat");
+              }
+            }, 2200);
+          });
+        }
+
+        // Chat composer input & submit
+        const chatInput = viewport.querySelector("#chat-composer-input");
+        const chatForm = viewport.querySelector("#chat-composer-form");
+        if (chatInput && chatForm) {
+          chatInput.addEventListener("input", () => {
+            const hadText = state.chatDraft.trim().length > 0;
+            state.chatDraft = chatInput.value;
+            const hasText = state.chatDraft.trim().length > 0;
+            if (hadText !== hasText) {
+              const cursorPos = chatInput.selectionStart;
+              RenderInteractivePhone();
+              const freshInput = document.getElementById("chat-composer-input");
+              if (freshInput) {
+                freshInput.focus();
+                freshInput.setSelectionRange(cursorPos, cursorPos);
+              }
+            }
+          });
+
+          chatForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            SendChatText(state.chatDraft, "TEXT");
+          });
+        }
+
+        // Starter prompt chips
+        viewport.querySelectorAll("[data-starter]").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            SendChatText(chip.dataset.starter, "TEXT");
+          });
+        });
+
+        // Edit & Delete Transaction buttons
+        viewport.querySelectorAll("[data-edit-tx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.editingTxId = btn.dataset.editTx;
+            RenderInteractivePhone();
+          });
+        });
+
+        viewport.querySelectorAll("[data-delete-tx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const txId = btn.dataset.deleteTx;
+            for (const msg of state.messages) {
+              if (!msg.transactions) continue;
+              const target = msg.transactions.find((item) => item.id === txId);
+              if (target) {
+                target.deleted = true;
+                ShowToast(`Deleted "${target.note}".`, () => {
+                  target.deleted = false;
+                  state.toast = null;
+                  RenderInteractivePhone();
+                });
+                break;
+              }
+            }
+          });
+        });
+
+        // Edit transaction bottom sheet
+        const editForm = viewport.querySelector("#edit-tx-form");
+        if (editForm) {
+          editForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const noteVal = viewport.querySelector("#edit-tx-note").value.trim();
+            const amountVal = parseInt(viewport.querySelector("#edit-tx-amount").value, 10);
+            for (const msg of state.messages) {
+              if (!msg.transactions) continue;
+              const target = msg.transactions.find((item) => item.id === state.editingTxId);
+              if (target) {
+                if (noteVal) target.note = noteVal;
+                if (!Number.isNaN(amountVal) && amountVal > 0) target.amount = amountVal;
+                break;
+              }
+            }
+            state.editingTxId = null;
+            ShowToast("Transaction updated.");
+          });
+        }
+
+        const sheetBackdrop = viewport.querySelector("#edit-tx-backdrop");
+        if (sheetBackdrop) {
+          sheetBackdrop.addEventListener("click", (event) => {
+            if (event.target === sheetBackdrop) {
+              state.editingTxId = null;
+              RenderInteractivePhone();
+            }
+          });
+        }
+
+        // Wallet list filtering & selection
+        viewport.querySelectorAll("[data-wallet-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.walletFilterType = btn.dataset.walletFilter;
+            RenderInteractivePhone();
+          });
+        });
+
+        viewport.querySelectorAll("[data-select-wallet]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.activeWalletId = btn.dataset.selectWallet;
+            const picked = GetWalletById(state.activeWalletId);
+            NavigateTo("chat");
+            ShowToast(`Switched chat wallet to ${picked.name}.`);
+          });
+        });
+
+        // Add Wallet form live inputs
+        const walletNameInput = viewport.querySelector("#wallet-name-input");
+        if (walletNameInput) {
+          walletNameInput.addEventListener("input", () => {
+            state.newWalletName = walletNameInput.value;
+            state.addWalletError = "";
+            const previewTitle = viewport.querySelector(".wallet-live-preview .wallet-item-name");
+            const counter = viewport.querySelector(".field-counter");
+            if (previewTitle) previewTitle.textContent = state.newWalletName.trim() || "Mandiri Livin";
+            if (counter) counter.textContent = `${state.newWalletName.length}/50`;
+          });
+        }
+
+        const walletBalanceInput = viewport.querySelector("#wallet-balance-input");
+        if (walletBalanceInput) {
+          walletBalanceInput.addEventListener("input", () => {
+            const digits = walletBalanceInput.value.replace(/\D/g, "");
+            const numeric = digits ? parseInt(digits, 10) : 0;
+            state.newWalletBalance = numeric;
+            walletBalanceInput.value = numeric > 0 ? numeric.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
+            const previewBal = viewport.querySelector(".wallet-live-preview .wallet-item-balance");
+            if (previewBal) previewBal.textContent = FormatIdrUnmasked(numeric);
+          });
+        }
+
+        viewport.querySelectorAll("[data-wallet-type]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.newWalletType = btn.dataset.walletType;
+            RenderInteractivePhone();
+          });
+        });
+
+        viewport.querySelectorAll("[data-add-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.newWalletBalance += parseInt(btn.dataset.addPreset, 10);
+            RenderInteractivePhone();
+          });
+        });
+
+        const addWalletForm = viewport.querySelector("#add-wallet-form");
+        if (addWalletForm) {
+          addWalletForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const trimmedName = state.newWalletName.trim();
+            if (!trimmedName) {
+              state.addWalletError = "Wallet name is required.";
+              RenderInteractivePhone();
+              return;
+            }
+            if (state.newWalletIsDefault) {
+              state.wallets.forEach((wallet) => {
+                wallet.isDefault = false;
+              });
+            }
+            const created = {
+              id: "wallet-" + Date.now(),
+              name: trimmedName,
+              type: state.newWalletType,
+              balance: state.newWalletBalance,
+              isDefault: state.newWalletIsDefault,
+              sessionsCount: 0,
+            };
+            state.wallets.unshift(created);
+            state.activeWalletId = created.id;
+            state.newWalletName = "";
+            state.newWalletBalance = 0;
+            state.newWalletIsDefault = false;
+            state.addWalletError = "";
+            NavigateTo("wallets");
+            ShowToast(`Created wallet "${created.name}".`);
+          });
+        }
+
+        // Session list search, filter, open, delete
+        const sessionSearchInput = viewport.querySelector("#session-search-input");
+        if (sessionSearchInput) {
+          sessionSearchInput.addEventListener("input", () => {
+            const cursorPos = sessionSearchInput.selectionStart;
+            state.sessionSearch = sessionSearchInput.value;
+            RenderInteractivePhone();
+            const freshSearch = document.getElementById("session-search-input");
+            if (freshSearch) {
+              freshSearch.focus();
+              freshSearch.setSelectionRange(cursorPos, cursorPos);
+            }
+          });
+        }
+
+        viewport.querySelectorAll("[data-session-wallet]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.sessionFilterWalletId = btn.dataset.sessionWallet;
+            RenderInteractivePhone();
+          });
+        });
+
+        viewport.querySelectorAll("[data-open-session]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = state.sessions.find((session) => session.id === btn.dataset.openSession);
+            if (target) {
+              state.activeSessionId = target.id;
+              state.activeWalletId = target.walletId;
+              state.chatEmptyMode = false;
+              NavigateTo("chat");
+            }
+          });
+        });
+
+        viewport.querySelectorAll("[data-delete-session]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetId = btn.dataset.deleteSession;
+            const index = state.sessions.findIndex((session) => session.id === targetId);
+            if (index >= 0) {
+              const removed = state.sessions.splice(index, 1)[0];
+              ShowToast("Session deleted. Transactions remain saved.", () => {
+                state.sessions.splice(index, 0, removed);
+                state.toast = null;
+                RenderInteractivePhone();
+              });
+            }
+          });
+        });
+
+        // General action handlers inside phone
+        viewport.querySelectorAll("[data-action]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const action = btn.dataset.action;
+            if (action === "toggle-login-pw") {
+              state.loginPasswordVisible = !state.loginPasswordVisible;
+              RenderInteractivePhone();
+            } else if (action === "toggle-reg-pw") {
+              state.registerPasswordVisible = !state.registerPasswordVisible;
+              RenderInteractivePhone();
+            } else if (action === "forgot-pw") {
+              ShowToast("Password reset link sent to your email.");
+            } else if (action === "biometric-login") {
+              NavigateTo("loading");
+              setTimeout(() => {
+                if (state.currentScreen === "loading") NavigateTo("chat");
+              }, 1600);
+            } else if (action === "new-chat") {
+              state.chatEmptyMode = !state.chatEmptyMode;
+              RenderInteractivePhone();
+              RenderInspector();
+            } else if (action === "start-voice") {
+              state.chatVoiceMode = true;
+              RenderInteractivePhone();
+              RenderInspector();
+              StartVoiceTimer();
+            } else if (action === "cancel-voice") {
+              StopVoiceTimer();
+              state.chatVoiceMode = false;
+              RenderInteractivePhone();
+              RenderInspector();
+            } else if (action === "send-voice") {
+              StopVoiceTimer();
+              state.chatVoiceMode = false;
+              SendChatText("beli sate ayam 35rb pakai gopay", "VOICE");
+              RenderInspector();
+            } else if (action === "retry-offline") {
+              state.chatOfflineBanner = false;
+              ShowToast("Reconnected to CatatDuit.");
+              RenderInspector();
+            } else if (action === "toggle-mask") {
+              state.maskBalances = !state.maskBalances;
+              RenderInteractivePhone();
+              RenderInspector();
+            } else if (action === "toggle-default-wallet") {
+              state.newWalletIsDefault = !state.newWalletIsDefault;
+              RenderInteractivePhone();
+            } else if (action === "create-session") {
+              const newSession = {
+                id: "sess-" + Date.now(),
+                walletId: state.activeWalletId,
+                title: "New Chat Session",
+                group: "Today",
+                entriesCount: 0,
+                updatedLabel: "Just now",
+              };
+              state.sessions.unshift(newSession);
+              state.activeSessionId = newSession.id;
+              state.chatEmptyMode = true;
+              NavigateTo("chat");
+            } else if (action === "close-edit-sheet") {
+              state.editingTxId = null;
+              RenderInteractivePhone();
+            } else if (action === "toast-undo" && state.toast && state.toast.undoHandler) {
+              state.toast.undoHandler();
+            }
+          });
+        });
+      }
+
+      // Studio-level events (Theme, Mode, Left Nav, Inspector)
+      function ApplyTheme(nextTheme) {
+        state.theme = nextTheme;
+        document.documentElement.setAttribute("data-theme", nextTheme);
+        const themeIcon = document.getElementById("theme-icon");
+        const themeLabel = document.getElementById("theme-label");
+        const accentHex = document.getElementById("token-accent-hex");
+        const canvasHex = document.getElementById("token-canvas-hex");
+
+        if (nextTheme === "dark") {
+          themeIcon.className = "ph ph-sun";
+          themeLabel.textContent = "Light";
+          accentHex.textContent = "#22C58B";
+          canvasHex.textContent = "#0C0C0E";
+        } else {
+          themeIcon.className = "ph ph-moon";
+          themeLabel.textContent = "Dark";
+          accentHex.textContent = "#087F5B";
+          canvasHex.textContent = "#F8F8F9";
+        }
+      }
+
+      function SetViewMode(mode) {
+        state.viewMode = mode;
+        const interactiveSection = document.getElementById("interactive-section");
+        const gallerySection = document.getElementById("gallery-section");
+        const interactiveBtn = document.getElementById("mode-interactive-btn");
+        const galleryBtn = document.getElementById("mode-gallery-btn");
+
+        if (mode === "gallery") {
+          interactiveSection.classList.add("hidden");
+          gallerySection.classList.remove("hidden");
+          interactiveBtn.classList.remove("active");
+          interactiveBtn.setAttribute("aria-selected", "false");
+          galleryBtn.classList.add("active");
+          galleryBtn.setAttribute("aria-selected", "true");
+          RenderGalleryView();
+        } else {
+          gallerySection.classList.add("hidden");
+          interactiveSection.classList.remove("hidden");
+          galleryBtn.classList.remove("active");
+          galleryBtn.setAttribute("aria-selected", "false");
+          interactiveBtn.classList.add("active");
+          interactiveBtn.setAttribute("aria-selected", "true");
+          RenderInteractivePhone();
+        }
+      }
+
+      document.getElementById("theme-toggle-btn").addEventListener("click", () => {
+        ApplyTheme(state.theme === "light" ? "dark" : "light");
+      });
+
+      document.getElementById("mode-interactive-btn").addEventListener("click", () => SetViewMode("interactive"));
+      document.getElementById("mode-gallery-btn").addEventListener("click", () => SetViewMode("gallery"));
+
+      document.querySelectorAll(".screen-nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => NavigateTo(btn.dataset.screen));
+      });
+
+      document.getElementById("inspector-content").addEventListener("click", (event) => {
+        const target = event.target.closest("button");
+        if (!target) return;
+
+        if (target.dataset.goto) {
+          NavigateTo(target.dataset.goto);
+          return;
+        }
+        if (target.dataset.action === "create-session") {
+          const newSession = {
+            id: "sess-" + Date.now(),
+            walletId: state.activeWalletId,
+            title: "New Chat Session",
+            group: "Today",
+            entriesCount: 0,
+            updatedLabel: "Just now",
+          };
+          state.sessions.unshift(newSession);
+          state.activeSessionId = newSession.id;
+          state.chatEmptyMode = true;
+          NavigateTo("chat");
+          return;
+        }
+
+        const inspect = target.dataset.inspect;
+        if (inspect === "replay-loading") {
+          StartLoadingSimulation();
+        } else if (inspect === "login-normal") {
+          state.loginShowError = false;
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "login-error") {
+          state.loginShowError = true;
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "chat-active") {
+          StopVoiceTimer();
+          state.chatEmptyMode = false;
+          state.chatVoiceMode = false;
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "chat-empty") {
+          StopVoiceTimer();
+          state.chatEmptyMode = true;
+          state.chatVoiceMode = false;
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "chat-voice") {
+          state.chatEmptyMode = false;
+          state.chatVoiceMode = true;
+          RenderInteractivePhone();
+          RenderInspector();
+          StartVoiceTimer();
+        } else if (inspect === "chat-offline") {
+          state.chatOfflineBanner = !state.chatOfflineBanner;
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "chat-sample-income") {
+          StopVoiceTimer();
+          state.chatVoiceMode = false;
+          state.chatEmptyMode = false;
+          SendChatText("gajian 10jt masuk bca", "TEXT");
+          RenderInspector();
+        } else if (inspect === "wallets-mask") {
+          state.maskBalances = !state.maskBalances;
+          RenderInteractivePhone();
+          RenderInspector();
+        } else if (inspect === "prefill-wallet") {
+          state.newWalletName = "Mandiri Livin";
+          state.newWalletType = "BANK";
+          state.newWalletBalance = 3250000;
+          state.newWalletIsDefault = true;
+          state.addWalletError = "";
+          RenderInteractivePhone();
+        }
+      });
+
+      // Initialize theme, mode, and screen from URL params or system preference (Section 8.C)
+      const params = new URLSearchParams(window.location.search);
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const initialTheme = params.get("theme") === "dark" || params.get("theme") === "light"
+        ? params.get("theme")
+        : prefersDark
+          ? "dark"
+          : "light";
+      const validScreens = ["loading", "login", "register", "chat", "wallets", "add-wallet", "sessions"];
+      const initialScreen = validScreens.includes(params.get("screen")) ? params.get("screen") : "chat";
+      const initialMode = params.get("mode") === "gallery" ? "gallery" : "interactive";
+
+      ApplyTheme(initialTheme);
+      NavigateTo(initialScreen);
+      if (initialMode === "gallery") {
+        SetViewMode("gallery");
+      }
+    })();
+  </script>
+</body>
+</html>
